@@ -1,0 +1,31 @@
+# Setup and repository runbook
+
+## Phase 0 local workflow
+Use Node.js 24. Run npm ci, copy .env.example to .env.local, and run npm run dev. Check /, /setup, and /api/health. Do not paste real secrets into chat or commit them. npm run lint, npm run typecheck, npm test, and npm run build are required foundation checks.
+
+## Git repository
+The local repository has main and staging branches. The user selected the existing public repository https://github.com/DiljeetRana/LeadScout and origin points there. Preserve its visibility unless the owner requests a change. No secrets or customer data are included in the source package.
+
+GitHub app access is granted. The project foundation is published through the GitHub connector, with main and staging branches. For terminal development, authenticate an authorized Git transport and clone the repository.
+
+```sh
+git clone https://github.com/DiljeetRana/LeadScout.git
+cd LeadScout
+npm ci
+```
+
+Inspect current remote branches before changing them. Use normal fast-forward updates or pull requests and never force-push over the owner's work. The CI workflow checks lint, typecheck, tests, and production build on pushes to main/staging and on pull requests.
+
+Create feature branches such as feature/phase-01-auth-tenancy from staging. Open pull requests into staging and promote tested releases to main. Protect branches with required CI when the account plan supports it. Do not claim branch protection exists before inspecting its settings. A GitHub Actions YAML file does not prove a remote run passed.
+
+## Vercel
+Import the GitHub repository with framework preset Next.js and project root at the repository root. Install command npm ci, build command npm run build, output directory automatic. Select Node.js 24 or update .nvmrc/engines together if the platform requires a supported alternative. Production branch is main. Staging and pull requests use preview deployments. Use a dedicated staging domain when desired.
+
+Start with Phase 0 without provider credentials. Add NEXT_PUBLIC_APP_URL to each environment with its corresponding URL. Add Supabase public URL and publishable key when implementing Phase 1. Supabase secret key is server-only and restricted to narrowly scoped jobs. Use Supabase's currently recommended key names or an explicitly documented legacy-key migration.
+
+Create separate Supabase projects for staging and production, preferably close to the Vercel function region. Configure authentication redirect allowlists precisely for localhost, the staging domain, and the production domain. Apply migrations to staging first. Set an appropriate connection method for HTTP clients or poolers when SQL connections are introduced. Configure managed backups and verify a restore in an isolated project.
+
+Add OpenAI, discovery providers, audit services, queue signing secrets, sender OAuth credentials, and Stripe secrets only as their phases are implemented. Keep development fixtures free of paid network calls. Verify webhook endpoints and callback URLs per environment. Use test-mode Stripe and a controlled email sink in preview.
+
+## First release checks
+Confirm production/preview isolation, successful health response, expected app version, no secret leakage in browser bundles, verified auth redirects after Phase 1, and visible error handling when an integration is absent. Record the deployment URL and commit. Set provider budgets before pilot runs. The existing private Sites demo is independent of Vercel.
