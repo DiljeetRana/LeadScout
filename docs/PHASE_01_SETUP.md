@@ -3,6 +3,10 @@
 ## Implemented code
 Account registration, login, logout, confirmation/resend, password recovery and update, verified user checks, workspace creation and selection, account profile, team invitations, invitation acceptance/revocation, role changes, member removal/leaving, timezone/name settings, ownership transfer, and recent workspace activity. UI actions and database RPCs independently enforce permissions. The home and setup pages still build without credentials.
 
+## Current staging project
+
+The selected project is LeadScout, project reference hzojqjrcxvjzlerzhlkf, at https://hzojqjrcxvjzlerzhlkf.supabase.co. Migration 202612160001 is already applied and recorded in its migration history. Do not run the initial migration again against this project. Live SQL isolation tests passed and were rolled back completely. Application environment secrets, deployment redirects, and real email/session flows still need activation and verification. See docs/STAGING_VERIFICATION.md.
+
 ## Connect a dedicated staging Supabase project
 Use a dedicated new project or an explicitly designated staging project. Do not apply the migration to an unrelated application's database. The migration introduces profiles, workspaces, memberships, invitations, workspace_preferences, audit_events, and private rate-limit state.
 

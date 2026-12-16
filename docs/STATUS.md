@@ -20,7 +20,7 @@ The scaffold selected ESLint 10, which generated peer-range warnings for its bun
 ## Pending external setup
 The user selected https://github.com/DiljeetRana/LeadScout as the repository. It is public. GitHub app access has now been granted, and a successful initialization write verified repository write access. The foundation and phase prompts are published through the GitHub connector. main is the release branch and staging is the integration branch. Hosted CI results are recorded in GitHub Actions separately from the earlier local checks.
 
-Vercel has not been connected or deployed for this new Next.js app. Supabase, discovery, queue, model, sender, and billing services are not connected. The CI workflow runs when the source commit reaches GitHub. Check its actual result before treating remote CI as passed. No live provider credentials, customer data, or outbound messages were used.
+Vercel has not been connected or deployed for this new Next.js app. The selected Supabase project is LeadScout (hzojqjrcxvjzlerzhlkf), accessed through an authenticated dashboard session. The Phase 1 migration and live SQL isolation checks are verified. Application environment secrets, discovery, queue, model, sender, and billing connections are still pending. No customer data or outbound messages were used.
 
 ## Next implementation phase
 Verify Phase 1 against a dedicated staging Supabase project before production activation. Phase 2 introduces business onboarding, target markets, saved searches, and the full application shell.
@@ -40,7 +40,7 @@ The previously published private LeadScout ChatGPT Sites prototype is separate a
 ## Phase 1 verification limits
 Local checks are recorded with the phase pull request. Embedded PostgreSQL tests exercise migration syntax, grants, RLS, token lifecycle, role boundaries, and rate limits. They use a Supabase-shaped auth fixture and do not replace a hosted Supabase/GoTrue/PostgREST or email-delivery test. Independent-session concurrency, live cookies, redirects, and SMTP require staging verification.
 
-The Supabase connection/project is not configured in this workspace. No hosted migration, live account signup, confirmation email, or password reset has been performed. Invitation delivery currently uses a one-time private share link rather than automatic email. Vercel deployment is still pending. Phase 1 is implemented for review and staging verification; production activation is pending these external checks.
+The Phase 1 migration is applied to the selected Supabase project and recorded as version 202612160001 in supabase_migrations.schema_migrations. Application runtime secrets are not configured. No real account signup, confirmation email, or password reset has been performed. Invitation delivery currently uses a one-time private share link rather than automatic email. Vercel deployment is still pending. Phase 1 is implemented for review and staging verification; production activation is pending these external checks.
 
 
 ## Phase 1 local check results
@@ -48,4 +48,17 @@ The Supabase connection/project is not configured in this workspace. No hosted m
 - 21 tests passed, including database policy/RPC cases for two tenants, shared profile visibility, invitation lifecycle, owner protection, admin peer restrictions, and shared rate limits.
 - Production HTTP checks returned 200 for public account/setup pages and health, and safe setup redirects for private pages and callback when unconfigured. Private account responses include no-store/no-referrer headers.
 - A PostgreSQL keyword collision in a role-check variable was caught by adversarial tests, fixed before publication, and covered by explicit peer-admin/owner-demotion regression checks.
-- Hosted Supabase authentication, PostgREST behavior, SMTP, multi-session concurrency, and configured cookie flows have not been verified.
+- Live SQL grants/RLS and transaction-level role/invitation checks are verified. GoTrue authentication, PostgREST behavior, SMTP, multi-session concurrency, and configured cookie flows have not been verified.
+
+
+## Phase 1 hosted database verification
+- Confirmed the user's selected LeadScout project was empty before migration.
+- Verified six public application tables and private.auth_rate_limits, all with RLS enabled in the hosted project.
+- Confirmed six application policies and ten public RPCs. Authenticated users cannot directly update memberships, read invitation hashes, read private rate state, or execute the service-only rate limiter.
+- Recorded the exact reviewed migration source in the protected Supabase migration history under version 202612160001.
+- Passed transaction-only live tests for tenant isolation across workspaces/memberships/preferences/audit events, cross-tenant mutation rejection, direct-write rejection, owner protection, invitation email binding and replay rejection, self-promotion denial, profile isolation, viewer restrictions, ownership transfer, admin-to-owner restrictions, and rate-limit exhaustion.
+- Rolled back the entire test transaction and verified zero remaining users, workspaces, invitations, and audit events.
+- Confirmed email signup and email confirmation are enabled, and anonymous sign-in is disabled.
+- A save of the 12-character minimum password setting was blocked by automatic approval review. The unsaved edit was cancelled. That exact provider setting awaits action-time approval.
+
+See docs/STAGING_VERIFICATION.md for the database checks and remaining application activation requirements.
