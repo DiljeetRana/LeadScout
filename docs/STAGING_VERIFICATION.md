@@ -16,7 +16,7 @@ The live database contains profiles, workspaces, memberships, workspace_preferen
 - Authenticated EXECUTE on consume_auth_limit.
 - Authenticated SELECT on private.auth_rate_limits.
 
-Email/password signup and email confirmation are enabled. Anonymous sign-in is disabled. Changing the provider's minimum password length to 12 was blocked by automatic approval review, and the unsaved edit was cancelled. The application itself requires 12 characters for signup/password updates. The provider policy change is still pending approval.
+Email/password signup and email confirmation are enabled. Anonymous sign-in is disabled. The user approved a 12-character minimum password length. Supabase confirmed that the updated settings were successfully saved. The provider and application now both require at least 12 characters for signup/password updates.
 
 ## Live SQL behavior checks
 

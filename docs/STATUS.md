@@ -59,6 +59,6 @@ The Phase 1 migration is applied to the selected Supabase project and recorded a
 - Passed transaction-only live tests for tenant isolation across workspaces/memberships/preferences/audit events, cross-tenant mutation rejection, direct-write rejection, owner protection, invitation email binding and replay rejection, self-promotion denial, profile isolation, viewer restrictions, ownership transfer, admin-to-owner restrictions, and rate-limit exhaustion.
 - Rolled back the entire test transaction and verified zero remaining users, workspaces, invitations, and audit events.
 - Confirmed email signup and email confirmation are enabled, and anonymous sign-in is disabled.
-- A save of the 12-character minimum password setting was blocked by automatic approval review. The unsaved edit was cancelled. That exact provider setting awaits action-time approval.
+- After user approval, Supabase successfully saved the 12-character minimum password length. The provider and application minimum now match.
 
 See docs/STAGING_VERIFICATION.md for the database checks and remaining application activation requirements.
