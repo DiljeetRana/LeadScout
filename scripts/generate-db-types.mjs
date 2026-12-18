@@ -44,7 +44,7 @@ try {
     )
   ).rows;
   for (const f of functions)
-    output += `${f.proname}:{Args:{${f.proargnames.map((n, i) => n + (i >= f.argtypes.length - f.pronargdefaults ? "?" : "") + ":" + type(f.argtypes[i])).join(";")}};Returns:${type(f.result)}};\n`;
+    output += `${f.proname}:{Args:${f.proargnames ? "{" + f.proargnames.map((n, i) => n + (i >= f.argtypes.length - f.pronargdefaults ? "?" : "") + ":" + type(f.argtypes[i])).join(";") + "}" : "Record<PropertyKey, never>"};Returns:${type(f.result)}};\n`;
   output +=
     "};Enums:{[_ in never]:never};CompositeTypes:{[_ in never]:never}}};\n";
   const file = new URL("../src/types/database.ts", import.meta.url);

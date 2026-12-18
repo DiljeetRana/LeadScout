@@ -5,7 +5,7 @@ Next.js App Router with TypeScript and React, Tailwind CSS, npm lockfile, Node.j
 
 Supabase supplies managed Postgres, Auth, and private object storage starting in Phase 1. Use supabase-js and the current supported cookie-based SSR integration. Use SQL migrations and generated database types. Avoid adding a second ORM until a demonstrated requirement justifies it.
 
-Inngest is the planned durable orchestration provider. Confirm the supported SDK, Vercel integration, signature verification, retry controls, and plan limits at Phase 3. A database job table is the application-visible record. An outbox connects transactional writes to job publication. Vercel Cron may trigger bounded dispatch or housekeeping. Long crawls and search pipelines do not run in a single page request.
+Phase 3 uses PostgreSQL for durable orchestration. The worker polls the same outbox committed with jobs and reservations, so a broker publish failure cannot lose queued work. Row locks, expiring lease tokens, and checkpoints coordinate workers. A Vercel route accepts authenticated scheduler ticks for bounded dispatch and recovery. Long crawls and search pipelines run as bounded steps.
 
 OpenAI is the planned model provider behind a typed adapter with configurable model names, structured validation, evidence grounding, token/cost limits, and prompt versioning. Choose current supported API and models when that phase starts. No model API is called in Phase 0.
 

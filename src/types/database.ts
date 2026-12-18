@@ -25,6 +25,30 @@ Insert:{id?:string;workspace_id:string;email:string;role:string;token_hash:strin
 Update:{id?:string;workspace_id?:string;email?:string;role?:string;token_hash?:string;invited_by?:string;expires_at?:string;accepted_at?:string|null;revoked_at?:string|null;created_at?:string};
 Relationships:[];
 };
+job_attempts:{
+Row:{workspace_id:string;job_id:string;number:number;status:string;started_at:string;finished_at:string|null};
+Insert:{workspace_id:string;job_id:string;number:number;status:string;started_at?:string;finished_at?:string|null};
+Update:{workspace_id?:string;job_id?:string;number?:number;status?:string;started_at?:string;finished_at?:string|null};
+Relationships:[];
+};
+job_budgets:{
+Row:{workspace_id:string;cost_limit:number;credit_limit:number;run_cost_limit:number;run_credit_limit:number};
+Insert:{workspace_id:string;cost_limit:number;credit_limit:number;run_cost_limit:number;run_credit_limit:number};
+Update:{workspace_id?:string;cost_limit?:number;credit_limit?:number;run_cost_limit?:number;run_credit_limit?:number};
+Relationships:[];
+};
+job_schedules:{
+Row:{workspace_id:string;interval_minutes:number;enabled:boolean;next_run_at:string};
+Insert:{workspace_id:string;interval_minutes:number;enabled:boolean;next_run_at:string};
+Update:{workspace_id?:string;interval_minutes?:number;enabled?:boolean;next_run_at?:string};
+Relationships:[];
+};
+jobs:{
+Row:{workspace_id:string;id:string;request_key:string;kind:string;provider:string;state:string;checkpoint:number;attempts:number;error_category:string|null;created_at:string;updated_at:string;finished_at:string|null};
+Insert:{workspace_id:string;id?:string;request_key:string;kind:string;provider:string;state?:string;checkpoint?:number;attempts?:number;error_category?:string|null;created_at?:string;updated_at?:string;finished_at?:string|null};
+Update:{workspace_id?:string;id?:string;request_key?:string;kind?:string;provider?:string;state?:string;checkpoint?:number;attempts?:number;error_category?:string|null;created_at?:string;updated_at?:string;finished_at?:string|null};
+Relationships:[];
+};
 memberships:{
 Row:{workspace_id:string;user_id:string;role:string;created_at:string};
 Insert:{workspace_id:string;user_id:string;role:string;created_at?:string};
@@ -61,6 +85,18 @@ Insert:{workspace_id:string;id?:string;criteria:Json};
 Update:{workspace_id?:string;id?:string;criteria?:Json};
 Relationships:[];
 };
+usage_ledger:{
+Row:{workspace_id:string;job_id:string;event_key:string;cost_micros:number;credits:number;created_at:string};
+Insert:{workspace_id:string;job_id:string;event_key:string;cost_micros:number;credits:number;created_at?:string};
+Update:{workspace_id?:string;job_id?:string;event_key?:string;cost_micros?:number;credits?:number;created_at?:string};
+Relationships:[];
+};
+usage_reservations:{
+Row:{workspace_id:string;job_id:string;cost_micros:number;credits:number;settled_at:string|null};
+Insert:{workspace_id:string;job_id:string;cost_micros:number;credits:number;settled_at?:string|null};
+Update:{workspace_id?:string;job_id?:string;cost_micros?:number;credits?:number;settled_at?:string|null};
+Relationships:[];
+};
 workspace_preferences:{
 Row:{workspace_id:string;timezone:string;updated_at:string};
 Insert:{workspace_id:string;timezone?:string;updated_at?:string};
@@ -76,9 +112,13 @@ Relationships:[];
 };Views:{[_ in never]:never};Functions:{
 accept_invitation:{Args:{secret:string};Returns:string};
 change_member_role:{Args:{target:string;member_id:string;new_role:string};Returns:undefined};
+claim_job:{Args:Record<PropertyKey, never>;Returns:Json};
 consume_auth_limit:{Args:{bucket_id:string;max_attempts:number;window_seconds:number};Returns:boolean};
 create_workspace:{Args:{workspace_name:string};Returns:string};
+dispatch_job_schedules:{Args:Record<PropertyKey, never>;Returns:number};
+finish_job:{Args:{target:string;job:string;token:string;outcome:string;delay_seconds?:number;progress?:Json};Returns:boolean};
 issue_invitation:{Args:{target:string;recipient:string;invited_role:string;secret_hash:string};Returns:string};
+manage_job:{Args:{target:string;operation:string;request_id?:string;job?:string;minutes?:number};Returns:string};
 remove_member:{Args:{target:string;member_id:string};Returns:undefined};
 revoke_invitation:{Args:{target:string;invitation_id:string};Returns:undefined};
 save_profile:{Args:{new_name:string};Returns:undefined};
