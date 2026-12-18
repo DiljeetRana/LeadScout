@@ -36,3 +36,10 @@ Confirm production/preview isolation, successful health response, expected app v
 
 ## Phase 2 business and targeting
 Apply supabase/migrations/20261218000200_business_settings.sql after the staged Phase 1 migration, using the staging database first. Open a workspace and follow the Business, targeting, and saved searches link. Check create and edit access with an owner and read-only access with a viewer. Save a search, edit its target market, and verify its saved version stays unchanged until a new version is saved.
+
+## Phase 3 job worker and scheduling
+- Apply supabase/migrations/20261218000300_durable_jobs.sql after the Phase 1 and Phase 2 migrations. Use staging first.
+- Configure a server-only CRON_SECRET for the Preview branch and use the staging SUPABASE_SECRET_KEY already assigned to the worker environment. Keep both values in Vercel and the scheduler's secret storage.
+- Call GET /api/jobs/tick with Authorization set to Bearer followed by CRON_SECRET. Vercel Cron supplies this header automatically when configured. Use an authenticated external scheduler for Preview, or for shorter intervals than your Vercel plan supports. Set the tick interval to match the desired cadence. This branch does not install an automated schedule on Vercel.
+- Open Job monitor in a staging workspace, queue a diagnostic, and invoke the tick. Verify its checkpoint and successful completion, then try a schedule and confirm that subsequent calls cannot duplicate the same due occurrence.
+- Jobs use a durable PostgreSQL outbox polled directly by the worker. The diagnostic does not call external providers or incur usage. Paid adapters must supply an estimate, reconcile ambiguous responses, and meter each stable billable event before settling a reservation.

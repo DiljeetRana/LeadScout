@@ -67,3 +67,10 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Adds business profiles, services, multi-region targeting, exclusions, saved searches, and immutable search versions on top of the Phase 1 staging schema.
 - The settings migration and two-tenant tests run in embedded PostgreSQL. Live settings verification requires applying the Phase 2 migration to staging and testing through the Vercel Preview.
 - Keep feature work on Preview. Use staging for integration and promote to the production branch after hosted acceptance. Phase 3 introduces durable jobs and schedules.
+
+## Phase 3 durable jobs
+- Adds a transactional PostgreSQL outbox, worker leases and recovery, resumable checkpoints, bounded attempts and dispatch, schedules, job monitoring, cancellation and replay for diagnostics.
+- Reserves provider cost and customer credits separately, checks run and workspace limits, and stores usage events by stable key. Future paid adapters must define metering and reconciliation before activation.
+- Uses PostgreSQL as the durable queue with a bearer-authenticated Vercel worker tick. This keeps enqueue and dispatch state in one transaction and avoids a second message broker. The shipped runnable diagnostic costs zero and uses no external provider.
+- Local tests cover duplicate enqueue, stale leases, checkpoint resume, retry delays, cancellation, dead-letter replay, budget exhaustion, idempotent metering, and cross-tenant access. Hosted worker round-trip awaits staging migrations, CRON_SECRET, and an authenticated scheduler. Independent-connection and paid-provider verification remain pending.
+- Phase 4 introduces discovery adapters and lead records.
