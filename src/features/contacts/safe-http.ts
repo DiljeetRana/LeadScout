@@ -30,11 +30,11 @@ export function publicUrl(value: string | URL) {
   return url;
 }
 type Destination = { address:string; family:number };
-type SafeResponse = { status:number; type:string; location?:string; body:string; url:URL };
-type RequestOptions = { signal:AbortSignal; limit:number; types:readonly string[]; allowed?:(url:URL)=>boolean };
+type SafeResponse = { status:number; type:string; location?:string; body:string; url:URL; redirectCount:number; blockedRedirect?:string; headers:Record<string,string> };
+type RequestOptions = { signal:AbortSignal; limit:number; types:readonly string[]; allowed?:(url:URL)=>boolean; headersOnly?:boolean; stopOnBlockedRedirect?:boolean };
 type Transport = {
   resolve:(host:string,signal:AbortSignal)=>Promise<Destination[]>;
-  send:(url:URL,address:Destination,options:RequestOptions)=>Promise<Omit<SafeResponse,"url">>;
+  send:(url:URL,address:Destination,options:RequestOptions)=>Promise<Omit<SafeResponse,"url"|"redirectCount"|"headers"> & {headers?:Record<string,string>}>;
 };
 
 function abortable<T>(promise:Promise<T>,signal:AbortSignal) {
@@ -47,7 +47,7 @@ function abortable<T>(promise:Promise<T>,signal:AbortSignal) {
 }
 const transport:Transport = {
   resolve:(host,signal)=>abortable(lookup(host,{all:true}),signal),
-  send(url,destination,{signal,limit,types}) {
+  send(url,destination,{signal,limit,types,headersOnly}) {
     return new Promise((resolve,reject)=>{
       const responder=url.protocol==="https:"?https:http;
       const req=responder(url,{
@@ -58,7 +58,8 @@ const transport:Transport = {
       },res=>{
         const status=res.statusCode??0, location=res.headers.location;
         const type=(res.headers["content-type"]??"").split(";")[0].trim().toLowerCase();
-        if (status!==200) { res.destroy(); resolve({status,type,location,body:""}); return; }
+        const headers={"x-robots-tag":String(res.headers["x-robots-tag"]??"").slice(0,350)};
+        if (status!==200||headersOnly) { res.destroy(); resolve({status,type,location,body:"",headers}); return; }
         if (!types.includes(type) || (res.headers["content-encoding"]??"identity")!=="identity" ||
             Number(res.headers["content-length"]??0)>limit) {
           res.destroy(); reject(new Error("Unsupported or oversized response")); return;
@@ -70,7 +71,7 @@ const transport:Transport = {
           if(total>limit){reject(new Error("Response exceeded byte limit"));res.destroy();return;}
           parts.push(chunk);
         });
-        res.on("end",()=>resolve({status,type,location,body:Buffer.concat(parts).toString("utf8")}));
+        res.on("end",()=>resolve({status,type,location,body:Buffer.concat(parts).toString("utf8"),headers}));
         res.on("error",reject);
         res.on("aborted",()=>reject(new Error("Response interrupted")));
       });
@@ -92,9 +93,16 @@ export async function readPublicPage(input:string | URL,options:RequestOptions,n
     if (!answers.length || answers.some(item=>!publicAddress(item.address)||isIP(item.address)!==item.family)) throw new Error("Unsafe DNS address");
     const response=await network.send(url,answers[0],options);
     if (Buffer.byteLength(response.body)>options.limit) throw new Error("Response exceeded byte limit");
-    if (![301,302,303,307,308].includes(response.status)) return {...response,url};
+    const result={...response,url,redirectCount:redirects,headers:response.headers??{}};
+    if (![301,302,303,307,308].includes(response.status)) return result;
     if (!response.location) throw new Error("Invalid redirect");
-    url=publicUrl(new URL(response.location,url));
+    let next:URL;
+    try{next=publicUrl(new URL(response.location,url));}
+    catch(error){if(options.stopOnBlockedRedirect)return {...result,blockedRedirect:"unsafe destination"};throw error;}
+    if(options.stopOnBlockedRedirect&&(next.origin!==original.origin||(options.allowed&&!options.allowed(next)))){
+      return {...result,blockedRedirect:next.origin};
+    }
+    url=next;
   }
   throw new Error("Too many redirects");
 }
