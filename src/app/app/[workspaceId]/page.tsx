@@ -1,3 +1,4 @@
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/server/session";
@@ -84,6 +85,7 @@ export default async function Workspace({
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section className={panel}>
           <h2 className="mb-5 text-xl font-bold">Workspace settings</h2>
+          <Link className="mb-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/settings"}>Business, targeting, and saved searches</Link>
           {manager ? (
             <ActionForm action={workspaceMutation}>
               <Hidden op="update" id={id} />

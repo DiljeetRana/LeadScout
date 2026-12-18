@@ -62,3 +62,8 @@ The Phase 1 migration is applied to the selected Supabase project and recorded a
 - After user approval, Supabase successfully saved the 12-character minimum password length. The provider and application minimum now match.
 
 See docs/STAGING_VERIFICATION.md for the database checks and remaining application activation requirements.
+
+## Phase 2 business and targeting
+- Adds business profiles, services, multi-region targeting, exclusions, saved searches, and immutable search versions on top of the Phase 1 staging schema.
+- The settings migration and two-tenant tests run in embedded PostgreSQL. Live settings verification requires applying the Phase 2 migration to staging and testing through the Vercel Preview.
+- Keep feature work on Preview. Use staging for integration and promote to the production branch after hosted acceptance. Phase 3 introduces durable jobs and schedules.

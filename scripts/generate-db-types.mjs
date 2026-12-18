@@ -40,11 +40,11 @@ try {
   output += "};Views:{[_ in never]:never};Functions:{\n";
   const functions = (
     await database.query(
-      `select p.proname,p.proargnames,array(select t.typname from unnest(p.proargtypes::oid[]) with ordinality a(oid,n) join pg_type t on t.oid=a.oid order by n) argtypes,t.typname result from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_type t on t.oid=p.prorettype where n.nspname='public' order by p.proname`,
+      `select p.proname,p.proargnames,p.pronargdefaults,array(select t.typname from unnest(p.proargtypes::oid[]) with ordinality a(oid,n) join pg_type t on t.oid=a.oid order by n) argtypes,t.typname result from pg_proc p join pg_namespace n on n.oid=p.pronamespace join pg_type t on t.oid=p.prorettype where n.nspname='public' order by p.proname`,
     )
   ).rows;
   for (const f of functions)
-    output += `${f.proname}:{Args:{${f.proargnames.map((n, i) => n + ":" + type(f.argtypes[i])).join(";")}};Returns:${type(f.result)}};\n`;
+    output += `${f.proname}:{Args:{${f.proargnames.map((n, i) => n + (i >= f.argtypes.length - f.pronargdefaults ? "?" : "") + ":" + type(f.argtypes[i])).join(";")}};Returns:${type(f.result)}};\n`;
   output +=
     "};Enums:{[_ in never]:never};CompositeTypes:{[_ in never]:never}}};\n";
   const file = new URL("../src/types/database.ts", import.meta.url);
