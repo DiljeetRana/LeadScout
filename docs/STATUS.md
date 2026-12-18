@@ -86,3 +86,9 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Added CSV preview, mapping, repeat detection, transaction rollback, audit metadata, formula-safe exports, and SQL permission checks. Imports support company fields. Exports contain rights-confirmed workspace CSV fields only.
 - Verified locally with database and adapter tests for role boundaries, two-tenant isolation, private-IP and rebinding rejection, crawl limits, evidence expiry, malformed Unicode CSV, repeated imports, and restricted exports.
 - Hosted Preview needs the Phase 5 staging migration and an authenticated smoke test before promotion. Physical retention cleanup is a service-only RPC awaiting scheduled rollout. Licensed providers, DNS/MX and delivery checks remain unconfigured. Phase 6 introduces website audits.
+
+## Phase 6 website audits
+- Added versioned, tenant-scoped website audit runs, private step leases, cancellation and bounded retries, metadata-only evidence expiry, severity filters, comparison and workspace service hints. A missing site and a failed or blocked scan have separate states.
+- Technical checks reuse public safe-fetch policies and distinguish observed HTML or HTTP facts from human-review suggestions. The optional PageSpeed Insights adapter distinguishes mobile and desktop, Lighthouse lab metrics, CrUX field data, quota failures and unavailable data.
+- Fixtures cover redirect restrictions, robots, unsafe destinations, failed fetches, metadata, broken links, viewport, unsupported or expired evidence, quota handling, and workspace isolation. Static audit actions require no new provider key.
+- Preview uses manual continuation for persisted audit steps. Hosted PageSpeed verification needs a restricted staging API key. A rendered browser worker, private screenshot storage and scheduled evidence purging remain unconfigured. Phase 7 builds on retained evidence for scoring.

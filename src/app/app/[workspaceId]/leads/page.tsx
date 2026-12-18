@@ -175,6 +175,6 @@ async function LeadDetail({workspace,leadId,editable,manager,display,options,lis
       {!items.data?.length&&<p>No notes, tasks, or activity yet.</p>}
       {editable&&<div className="grid gap-4 sm:grid-cols-3">{["note","task","tag"].map(kind=><ActionForm key={kind} action={change.bind(null,workspace,kind,leadId)} label={"Add "+kind}><Field name="value" label={kind==="note"?"Note":kind==="task"?"Task":"Tag"} maxLength={kind==="tag"?40:2000}/></ActionForm>)}</div>}
     </section>
-    <section className={card}><h2 className="text-xl font-semibold">Audits and outreach</h2><p>Website audits and outreach history will appear when those features are enabled.</p></section>
+    <section className={card}><h2 className="text-xl font-semibold">Audits and outreach</h2><Link className={link} href={"/app/"+workspace+"/audits?lead="+leadId}>Open website audits</Link><p>Outreach history will appear when sending is enabled.</p></section>
   </>;
 }
