@@ -27,5 +27,9 @@ Create separate Supabase projects for staging and production, preferably close t
 
 Add OpenAI, discovery providers, audit services, queue signing secrets, sender OAuth credentials, and Stripe secrets only as their phases are implemented. Keep development fixtures free of paid network calls. Verify webhook endpoints and callback URLs per environment. Use test-mode Stripe and a controlled email sink in preview.
 
+## Phase 1 configuration
+
+Follow docs/PHASE_01_SETUP.md for the database migration, shared rate limiter, email confirmation and recovery templates, and exact environment variables. A public-key-only deployment can read configuration but cannot complete auth actions until the server-side rate limiter is configured.
+
 ## First release checks
 Confirm production/preview isolation, successful health response, expected app version, no secret leakage in browser bundles, verified auth redirects after Phase 1, and visible error handling when an integration is absent. Record the deployment URL and commit. Set provider budgets before pilot runs. The existing private Sites demo is independent of Vercel.

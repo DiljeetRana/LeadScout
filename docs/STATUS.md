@@ -20,10 +20,50 @@ The scaffold selected ESLint 10, which generated peer-range warnings for its bun
 ## Pending external setup
 The user selected https://github.com/DiljeetRana/LeadScout as the repository. It is public. GitHub app access has now been granted, and a successful initialization write verified repository write access. The foundation and phase prompts are published through the GitHub connector. main is the release branch and staging is the integration branch. Hosted CI results are recorded in GitHub Actions separately from the earlier local checks.
 
-Vercel has not been connected or deployed for this new Next.js app. Supabase, discovery, queue, model, sender, and billing services are not connected. The CI workflow runs when the source commit reaches GitHub. Check its actual result before treating remote CI as passed. No live provider credentials, customer data, or outbound messages were used.
+Vercel has not been connected or deployed for this new Next.js app. The selected Supabase project is LeadScout (hzojqjrcxvjzlerzhlkf), accessed through an authenticated dashboard session. The Phase 1 migration and live SQL isolation checks are verified. Application environment secrets, discovery, queue, model, sender, and billing connections are still pending. No customer data or outbound messages were used.
 
 ## Next implementation phase
-Phase 1 — authentication, workspaces, roles, migrations, and RLS. Use docs/prompts/01-auth-tenancy.md as the next development phase. A dedicated staging Supabase project will be needed to verify actual authentication and database policies.
+Verify Phase 1 against a dedicated staging Supabase project before production activation. Phase 2 introduces business onboarding, target markets, saved searches, and the full application shell.
 
 ## Existing demo
 The previously published private LeadScout ChatGPT Sites prototype is separate and unchanged. This package starts the Vercel application foundation. The scaffold and prompt pack do not make the full product complete.
+
+
+## Phase 1 implemented
+- Cookie SSR clients, session-refresh proxy, verified user checks in protected pages/actions, and validated internal auth redirects.
+- Signup/login/logout, confirmation and resend, recovery and password update, with origin validation and shared database-backed authentication rate limits.
+- Workspace onboarding/switching, own profile, workspace name/timezone, team invitations, accept/revoke, role changes, removal/leaving, ownership transfer, and recent audit activity.
+- SQL migration for six tenant/identity tables, RLS, column grants that conceal invitation hashes, narrowly scoped RPCs, and private rate-limit state.
+- Public table/RPC TypeScript types generated from the migration's actual embedded PostgreSQL catalog, used by server/browser clients.
+- Behavioral credential/authorization tests and SQL policy tests with multiple tenants. Phase-specific setup and permission matrix are documented.
+
+## Phase 1 verification limits
+Local checks are recorded with the phase pull request. Embedded PostgreSQL tests exercise migration syntax, grants, RLS, token lifecycle, role boundaries, and rate limits. They use a Supabase-shaped auth fixture and do not replace a hosted Supabase/GoTrue/PostgREST or email-delivery test. Independent-session concurrency, live cookies, redirects, and SMTP require staging verification.
+
+The Phase 1 migration is applied to the selected Supabase project and recorded as version 202612160001 in supabase_migrations.schema_migrations. Application runtime secrets are not configured. No real account signup, confirmation email, or password reset has been performed. Invitation delivery currently uses a one-time private share link rather than automatic email. Vercel deployment is still pending. Phase 1 is implemented for review and staging verification; production activation is pending these external checks.
+
+
+## Phase 1 local check results
+- Database type drift check, ESLint, strict TypeScript, and optimized Next.js build passed.
+- 21 tests passed, including database policy/RPC cases for two tenants, shared profile visibility, invitation lifecycle, owner protection, admin peer restrictions, and shared rate limits.
+- Production HTTP checks returned 200 for public account/setup pages and health, and safe setup redirects for private pages and callback when unconfigured. Private account responses include no-store/no-referrer headers.
+- A PostgreSQL keyword collision in a role-check variable was caught by adversarial tests, fixed before publication, and covered by explicit peer-admin/owner-demotion regression checks.
+- Live SQL grants/RLS and transaction-level role/invitation checks are verified. GoTrue authentication, PostgREST behavior, SMTP, multi-session concurrency, and configured cookie flows have not been verified.
+
+
+## Phase 1 hosted database verification
+- Confirmed the user's selected LeadScout project was empty before migration.
+- Verified six public application tables and private.auth_rate_limits, all with RLS enabled in the hosted project.
+- Confirmed six application policies and ten public RPCs. Authenticated users cannot directly update memberships, read invitation hashes, read private rate state, or execute the service-only rate limiter.
+- Recorded the exact reviewed migration source in the protected Supabase migration history under version 202612160001.
+- Passed transaction-only live tests for tenant isolation across workspaces/memberships/preferences/audit events, cross-tenant mutation rejection, direct-write rejection, owner protection, invitation email binding and replay rejection, self-promotion denial, profile isolation, viewer restrictions, ownership transfer, admin-to-owner restrictions, and rate-limit exhaustion.
+- Rolled back the entire test transaction and verified zero remaining users, workspaces, invitations, and audit events.
+- Confirmed email signup and email confirmation are enabled, and anonymous sign-in is disabled.
+- After user approval, Supabase successfully saved the 12-character minimum password length. The provider and application minimum now match.
+
+See docs/STAGING_VERIFICATION.md for the database checks and remaining application activation requirements.
+
+## Signup email OTP
+- Implemented a numeric signup code entry form, signup resend, and rate-limited server verification via Supabase.
+- Existing confirmation links and password recovery remain supported.
+- Hosted signup verification requires the Confirm signup template to include the OTP token and mail delivery to the intended recipient.

@@ -2,7 +2,7 @@
 Vercel-compatible SaaS foundation for business discovery, website audits, and outreach.
 
 ## Current state
-Phase 0 contains a Next.js application, setup page, health route, configuration checks, CI definition, and phase prompts. Accounts, database persistence, discovery, audits, sending, and billing are planned. The previous ChatGPT Sites prototype is a separate demo and is unchanged.
+Phase 1 adds Supabase account flows, workspaces, team invitations and roles, row-level security, and embedded PostgreSQL tests. The hosted Supabase project must be configured before live authentication works. See docs/PHASE_01_SETUP.md for the migration, keys, email templates, permissions, and live verification checklist. The previous ChatGPT Sites prototype remains a separate demo.
 
 ## Local development
 Use Node.js 24 and npm.
@@ -30,6 +30,7 @@ npm run build
 - docs/PHASE_PROMPTS.md contains every implementation prompt in order.
 - docs/prompts/ contains the same prompts as separate files.
 - docs/STATUS.md records actual implementation and blockers.
+- docs/PHASE_01_SETUP.md configures authentication and database isolation.
 
 ## Deployment
 Import the GitHub repository into Vercel using the Next.js preset. Use the repository root, npm ci, npm run build, and automatic output detection. Configure production and preview secrets separately. Connect main to production. Phase 0 builds without Supabase or other API keys. Do not apply the old static Sites hosting manifest to this application.
