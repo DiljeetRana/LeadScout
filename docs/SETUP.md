@@ -33,3 +33,6 @@ Follow docs/PHASE_01_SETUP.md for the database migration, shared rate limiter, e
 
 ## First release checks
 Confirm production/preview isolation, successful health response, expected app version, no secret leakage in browser bundles, verified auth redirects after Phase 1, and visible error handling when an integration is absent. Record the deployment URL and commit. Set provider budgets before pilot runs. The existing private Sites demo is independent of Vercel.
+
+## Phase 2 business and targeting
+Apply supabase/migrations/20261218000200_business_settings.sql after the staged Phase 1 migration, using the staging database first. Open a workspace and follow the Business, targeting, and saved searches link. Check create and edit access with an owner and read-only access with a viewer. Save a search, edit its target market, and verify its saved version stays unchanged until a new version is saved.
