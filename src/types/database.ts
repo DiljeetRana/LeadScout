@@ -13,6 +13,18 @@ Insert:{workspace_id:string;details:Json};
 Update:{workspace_id?:string;details?:Json};
 Relationships:[];
 };
+contact_evidence:{
+Row:{workspace_id:string;lead_id:string;contact_id:string;source_url:string;method:string;observed_at:string;expires_at:string;allowed_uses:Json};
+Insert:{workspace_id:string;lead_id:string;contact_id:string;source_url:string;method:string;observed_at?:string;expires_at:string;allowed_uses?:Json};
+Update:{workspace_id?:string;lead_id?:string;contact_id?:string;source_url?:string;method?:string;observed_at?:string;expires_at?:string;allowed_uses?:Json};
+Relationships:[];
+};
+contacts:{
+Row:{workspace_id:string;lead_id:string;id:string;kind:string;value:string;classification:string;checked:string;expires_at:string};
+Insert:{workspace_id:string;lead_id:string;id?:string;kind:string;value:string;classification:string;checked:string;expires_at:string};
+Update:{workspace_id?:string;lead_id?:string;id?:string;kind?:string;value?:string;classification?:string;checked?:string;expires_at?:string};
+Relationships:[];
+};
 discovery_results:{
 Row:{workspace_id:string;run_id:string;lead_id:string};
 Insert:{workspace_id:string;run_id:string;lead_id:string};
@@ -67,6 +79,36 @@ Insert:{workspace_id:string;id?:string;request_key:string;kind:string;provider:s
 Update:{workspace_id?:string;id?:string;request_key?:string;kind?:string;provider?:string;state?:string;checkpoint?:number;attempts?:number;error_category?:string|null;created_at?:string;updated_at?:string;finished_at?:string|null};
 Relationships:[];
 };
+lead_items:{
+Row:{workspace_id:string;lead_id:string;id:string;kind:string;body:string;done:boolean;actor_id:string|null;created_at:string};
+Insert:{workspace_id:string;lead_id:string;id?:string;kind:string;body:string;done?:boolean;actor_id?:string|null;created_at?:string};
+Update:{workspace_id?:string;lead_id?:string;id?:string;kind?:string;body?:string;done?:boolean;actor_id?:string|null;created_at?:string};
+Relationships:[];
+};
+lead_list_items:{
+Row:{workspace_id:string;list_id:string;lead_id:string};
+Insert:{workspace_id:string;list_id:string;lead_id:string};
+Update:{workspace_id?:string;list_id?:string;lead_id?:string};
+Relationships:[];
+};
+lead_lists:{
+Row:{workspace_id:string;id:string;name:string;filters:Json|null};
+Insert:{workspace_id:string;id?:string;name:string;filters?:Json|null};
+Update:{workspace_id?:string;id?:string;name?:string;filters?:Json|null};
+Relationships:[];
+};
+lead_pipeline:{
+Row:{workspace_id:string;lead_id:string;status:string;owner_id:string|null;merged_into:string|null;updated_at:string};
+Insert:{workspace_id:string;lead_id:string;status?:string;owner_id?:string|null;merged_into?:string|null;updated_at?:string};
+Update:{workspace_id?:string;lead_id?:string;status?:string;owner_id?:string|null;merged_into?:string|null;updated_at?:string};
+Relationships:[];
+};
+lead_transfers:{
+Row:{workspace_id:string;id:string;direction:string;fingerprint:string;actor_id:string;inserted:number;skipped:number;created_at:string};
+Insert:{workspace_id:string;id?:string;direction:string;fingerprint:string;actor_id:string;inserted?:number;skipped?:number;created_at?:string};
+Update:{workspace_id?:string;id?:string;direction?:string;fingerprint?:string;actor_id?:string;inserted?:number;skipped?:number;created_at?:string};
+Relationships:[];
+};
 lead_website_corrections:{
 Row:{workspace_id:string;lead_id:string;website:string;evidence_url:string;actor_id:string;observed_at:string};
 Insert:{workspace_id:string;lead_id:string;website:string;evidence_url:string;actor_id:string;observed_at?:string};
@@ -74,9 +116,9 @@ Update:{workspace_id?:string;lead_id?:string;website?:string;evidence_url?:strin
 Relationships:[];
 };
 leads:{
-Row:{workspace_id:string;id:string;provider_id:string;name:string|null;domain:string|null;industry:string|null;country:string|null;city:string|null;website:string|null;details:Json|null;provenance:Json|null;observed_at:string|null;expires_at:string|null;saved:boolean};
-Insert:{workspace_id:string;id?:string;provider_id:string;name?:string|null;domain?:string|null;industry?:string|null;country?:string|null;city?:string|null;website?:string|null;details?:Json|null;provenance?:Json|null;observed_at?:string|null;expires_at?:string|null;saved?:boolean};
-Update:{workspace_id?:string;id?:string;provider_id?:string;name?:string|null;domain?:string|null;industry?:string|null;country?:string|null;city?:string|null;website?:string|null;details?:Json|null;provenance?:Json|null;observed_at?:string|null;expires_at?:string|null;saved?:boolean};
+Row:{workspace_id:string;id:string;provider_id:string|null;name:string|null;domain:string|null;industry:string|null;country:string|null;city:string|null;website:string|null;details:Json|null;provenance:Json|null;observed_at:string|null;expires_at:string|null;saved:boolean;origin:string;import_key:string|null};
+Insert:{workspace_id:string;id?:string;provider_id?:string|null;name?:string|null;domain?:string|null;industry?:string|null;country?:string|null;city?:string|null;website?:string|null;details?:Json|null;provenance?:Json|null;observed_at?:string|null;expires_at?:string|null;saved?:boolean;origin?:string;import_key?:string|null};
+Update:{workspace_id?:string;id?:string;provider_id?:string|null;name?:string|null;domain?:string|null;industry?:string|null;country?:string|null;city?:string|null;website?:string|null;details?:Json|null;provenance?:Json|null;observed_at?:string|null;expires_at?:string|null;saved?:boolean;origin?:string;import_key?:string|null};
 Relationships:[];
 };
 memberships:{
@@ -142,19 +184,26 @@ Relationships:[];
 };Views:{[_ in never]:never};Functions:{
 accept_invitation:{Args:{secret:string};Returns:string};
 change_member_role:{Args:{target:string;member_id:string;new_role:string};Returns:undefined};
+change_pipeline:{Args:{target:string;operation:string;payload:Json};Returns:undefined};
 claim_job:{Args:Record<PropertyKey, never>;Returns:Json};
 commit_discovery_page:{Args:{target:string;job:string;token:string;results:Json;next_cursor?:number};Returns:boolean};
 consume_auth_limit:{Args:{bucket_id:string;max_attempts:number;window_seconds:number};Returns:boolean};
 create_workspace:{Args:{workspace_name:string};Returns:string};
 discovery_context:{Args:{target:string;job:string;token:string};Returns:Json};
 dispatch_job_schedules:{Args:Record<PropertyKey, never>;Returns:number};
+export_leads:{Args:{target:string};Returns:Json};
 finish_job:{Args:{target:string;job:string;token:string;outcome:string;delay_seconds?:number;progress?:Json};Returns:boolean};
+import_leads:{Args:{target:string;entries:Json;permitted:boolean};Returns:Json};
 issue_invitation:{Args:{target:string;recipient:string;invited_role:string;secret_hash:string};Returns:string};
 manage_discovery:{Args:{target:string;operation:string;item:string;request_id?:string};Returns:string};
 manage_job:{Args:{target:string;operation:string;request_id?:string;job?:string;minutes?:number};Returns:string};
 manage_lead:{Args:{target:string;lead:string;operation:string;website_url?:string;evidence?:string;duplicate?:string};Returns:undefined};
+pipeline_page:{Args:{target:string;search?:string;status_filter?:string;list_filter?:string;page_number?:number};Returns:Json};
+purge_expired_contacts:{Args:Record<PropertyKey, never>;Returns:number};
 purge_expired_discovery:{Args:Record<PropertyKey, never>;Returns:number};
+record_contact_scan:{Args:{target:string;lead:string;actor:string;source:string;observations:Json};Returns:number};
 remove_member:{Args:{target:string;member_id:string};Returns:undefined};
+reserve_contact_scan:{Args:{target:string;lead:string;page_origin:string};Returns:boolean};
 revoke_invitation:{Args:{target:string;invitation_id:string};Returns:undefined};
 save_profile:{Args:{new_name:string};Returns:undefined};
 save_workspace_settings:{Args:{workspace:string;operation:string;payload?:Json;item?:string};Returns:string};
