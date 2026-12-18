@@ -74,3 +74,9 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Uses PostgreSQL as the durable queue with a bearer-authenticated Vercel worker tick. This keeps enqueue and dispatch state in one transaction and avoids a second message broker. The shipped runnable diagnostic costs zero and uses no external provider.
 - Local tests cover duplicate enqueue, stale leases, checkpoint resume, retry delays, cancellation, dead-letter replay, budget exhaustion, idempotent metering, and cross-tenant access. Hosted worker round-trip awaits staging migrations, CRON_SECRET, and an authenticated scheduler. Independent-connection and paid-provider verification remain pending.
 - Phase 4 introduces discovery adapters and lead records.
+
+## Phase 4 business discovery
+- Adds the Wikidata adapter, saved-search runs, job progress, cancellation and retry, an attributed lead explorer, a saved leads view, separate website evidence corrections, and duplicate review. Results retain provenance and expire under a versioned display and storage policy.
+- Verified the public Wikidata adapter against a narrow Infosys search in India. Fixtures and PostgreSQL tests cover paging, rate-limit response handling, source identity, tenant isolation, stale claims, separate branches, distinct manual evidence and expiry.
+- Staging still requires applying pending migrations and configuring a worker tick before an authenticated end-to-end run. Independent hosting and production promotion remain pending.
+- Coverage does not include complete branch listings or radius search. Outreach and export are disabled for imported fields. Phase 5 introduces contact evidence.
