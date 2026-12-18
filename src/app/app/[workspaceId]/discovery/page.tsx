@@ -384,7 +384,7 @@ export default async function DiscoveryPage({
                 key={lead.id}
                 className="space-y-3 rounded-lg border border-slate-200 p-4"
               >
-                <h3 className="font-bold">{lead.name}</h3>
+                <h3 className="font-bold"><Link className={link} href={"/app/" + workspaceId + "/leads?lead=" + lead.id}>{lead.name}</Link></h3>
                 <p>
                   {[lead.industry, lead.city, lead.country]
                     .filter(Boolean)

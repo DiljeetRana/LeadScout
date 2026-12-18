@@ -80,3 +80,9 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Verified the public Wikidata adapter against a narrow Infosys search in India. Fixtures and PostgreSQL tests cover paging, rate-limit response handling, source identity, tenant isolation, stale claims, separate branches, distinct manual evidence and expiry.
 - Staging still requires applying pending migrations and configuring a worker tick before an authenticated end-to-end run. Independent hosting and production promotion remain pending.
 - Coverage does not include complete branch listings or radius search. Outreach and export are disabled for imported fields. Phase 5 introduces contact evidence.
+
+## Phase 5 contact evidence and lead pipeline
+- Adds tenant-scoped pipeline state, notes, tasks, tags, activity, lists, assignment, saved filters, and provenance-preserving duplicate links. The public-page adapter stores explicit contact evidence, expiry, and syntax-only checks. Unknown and personal email addresses are not collected.
+- Added CSV preview, mapping, repeat detection, transaction rollback, audit metadata, formula-safe exports, and SQL permission checks. Imports support company fields. Exports contain rights-confirmed workspace CSV fields only.
+- Verified locally with database and adapter tests for role boundaries, two-tenant isolation, private-IP and rebinding rejection, crawl limits, evidence expiry, malformed Unicode CSV, repeated imports, and restricted exports.
+- Hosted Preview needs the Phase 5 staging migration and an authenticated smoke test before promotion. Physical retention cleanup is a service-only RPC awaiting scheduled rollout. Licensed providers, DNS/MX and delivery checks remain unconfigured. Phase 6 introduces website audits.
