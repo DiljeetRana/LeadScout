@@ -62,3 +62,8 @@ The Phase 1 migration is applied to the selected Supabase project and recorded a
 - After user approval, Supabase successfully saved the 12-character minimum password length. The provider and application minimum now match.
 
 See docs/STAGING_VERIFICATION.md for the database checks and remaining application activation requirements.
+
+## Signup email OTP
+- Implemented a numeric signup code entry form, signup resend, and rate-limited server verification via Supabase.
+- Existing confirmation links and password recovery remain supported.
+- Hosted signup verification requires the Confirm signup template to include the OTP token and mail delivery to the intended recipient.

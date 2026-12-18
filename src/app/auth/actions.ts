@@ -69,10 +69,7 @@ export async function signup(
         error:
           "Account registration could not be completed. Try again later or sign in if you already have an account.",
       };
-    return {
-      success:
-        "Check your email to confirm your account, then sign in. If you already have an account, use sign-in or password recovery.",
-    };
+    redirect("/verify-email?next=" + encodeURIComponent(safeNext(form.get("next"))));
   } catch (e) {
     return { error: message(e) };
   }
@@ -198,4 +195,34 @@ export async function resendConfirmation(
   } catch (e) {
     return { error: message(e) };
   }
+}
+
+export async function verifySignupCode(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  try {
+    await assertOrigin();
+    const email = emailSchema.parse(form.get("email"));
+    const token = form.get("code");
+    if (typeof token !== "string" || !/^[0-9]{6,10}$/.test(token.trim())) {
+      return { error: "Enter the numeric code from your confirmation email." };
+    }
+    await limitAuth("verify-signup-code", email);
+
+    const client = await createClient();
+    const { data, error } = await client.auth.verifyOtp({
+      email,
+      token: token.trim(),
+      type: "email",
+    });
+    if (error || !data.session) {
+      return {
+        error: "That code is invalid or expired. Use the latest code or request a new one.",
+      };
+    }
+  } catch (error) {
+    return { error: message(error) };
+  }
+  redirect(safeNext(form.get("next")));
 }

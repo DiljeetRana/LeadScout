@@ -19,6 +19,21 @@ Use a dedicated new project or an explicitly designated staging project. Do not 
 
 No server secret is needed for the application's basic build, public setup pages, or local database tests. Auth actions fail closed with an actionable setup message if shared rate limiting is unavailable. This is deliberate because per-instance in-memory limits do not protect a serverless application.
 
+## Signup verification code
+
+In Supabase Authentication → Emails → Confirm signup, include the numeric code in the confirmation template. Keep the existing confirmation link as a fallback for older clients.
+
+```html
+<h2>Verify your LeadScout email</h2>
+<p>Enter this code on the LeadScout verification page:</p>
+<p><strong>{{ .Token }}</strong></p>
+<p>You can also <a href="{{ .ConfirmationURL }}">confirm your email using the link</a>.</p>
+```
+
+Keep Confirm email enabled. The code follows the project's email OTP length and expiry. Sign up with a password, then enter the email and code at /verify-email. Resend uses Supabase signup confirmation and the server limits verification attempts. Password recovery continues to use its separate email template.
+
+Supabase's default mail service restricts delivery to project organization team addresses. Configure custom SMTP with a verified sender for signup tests with other recipients. Confirm the template and delivery with a fresh signup or a resend to an unverified account.
+
 ## Confirmation and recovery email templates
 The default PKCE email flow uses /auth/callback to exchange the code in the browser where the flow began. For links that work across browsers, configure token-hash templates in the staging Supabase Auth email settings.
 
