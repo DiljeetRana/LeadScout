@@ -267,6 +267,7 @@ change_pipeline:{Args:{target:string;operation:string;payload:Json};Returns:unde
 claim_job:{Args:Record<PropertyKey, never>;Returns:Json};
 claim_job_with_scoring:{Args:Record<PropertyKey, never>;Returns:Json};
 claim_outreach_generation:{Args:{target:string;lead:string;job:string;actor:string};Returns:Json};
+claim_outreach_generation_for_model:{Args:{target:string;lead:string;job:string;actor:string;expected_model:string};Returns:Json};
 claim_website_audit:{Args:{target:string;item:string;actor:string};Returns:Json};
 commit_discovery_page:{Args:{target:string;job:string;token:string;results:Json;next_cursor?:number};Returns:boolean};
 complete_lead_score:{Args:{target:string;job:string;token:string};Returns:boolean};

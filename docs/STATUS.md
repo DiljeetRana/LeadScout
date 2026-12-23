@@ -118,3 +118,8 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 
 ## Phase 8 external verification
 - Live generation requires an OpenAI project API key in Vercel Preview. No sender or delivery credentials are required.
+
+## Phase 8 Gemini Preview option
+- Gemini 3.5 Flash-Lite uses the same source checks, bounded job runner, local personalization, and review as the existing outreach flow. Jobs must match the active provider and never fall back to a different provider.
+- Adapter fixtures cover the restricted request payload, structured validation, token and cost bounds, and HTTP 429 handling. Database fixtures cover job model fencing, historic version preservation, and Gemini attribution.
+- Live verification uses a Gemini API key from a Google AI Studio project eligible for the free tier. Compute a conservative budget estimate from token usage and published rates independently of external billing.

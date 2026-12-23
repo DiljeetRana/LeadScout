@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { compilePlan, DraftProviderError, requestDraftPlan } from "../src/features/outreach/generation.ts";
+import { geminiModel, requestGeminiDraftPlan } from "../src/features/outreach/gemini.ts";
 import { renderTemplate, safeDraftField, type DraftContent, type DraftContext, type DraftOptions } from "../src/features/outreach/model.ts";
 import { createDatabase } from "./database-fixture.mjs";
 
@@ -41,6 +42,33 @@ test("Responses adapter minimizes payload, validates JSON and surfaces rate limi
     await assert.rejects(requestDraftPlan(input,config,async()=>response(malformed)),DraftProviderError);
   await assert.rejects(requestDraftPlan(input,config,async()=>new Response("",{status:429,headers:{"Retry-After":"17"}})),
     (error:unknown)=>error instanceof DraftProviderError&&error.kind==="rate_limited"&&error.retryAfter===17);
+});
+
+test("Gemini submits only approved plan inputs and checks the response and usage", async () => {
+  const input = {context:{...context,company:"Do not send this company name"},options:{...choices,recipient:"Private recipient"}};
+  const plan = {finding:"none",approach:"share",mentionCaseStudy:false};
+  const response = (text: string, candidateTokens = 40) => Response.json({
+    modelVersion:geminiModel,candidates:[{finishReason:"STOP",content:{parts:[{text:"hidden thought",thought:true},{text}]}}],
+    usageMetadata:{promptTokenCount:400,candidatesTokenCount:candidateTokens,thoughtsTokenCount:20},
+  });
+  const rendered = await requestGeminiDraftPlan(input,"fixture-key",async(endpoint,request)=>{
+    assert.equal(endpoint,"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+    assert.equal(new Headers(request?.headers).get("x-goog-api-key"),"fixture-key");
+    assert.doesNotMatch(String(request?.body),/Private recipient|Do not send this company name|fixture-key/);
+    const payload = JSON.parse(String(request?.body));
+    assert.equal(payload.generationConfig.responseFormat.text.mimeType,"APPLICATION_JSON");
+    assert.equal(payload.generationConfig.responseFormat.text.schema.additionalProperties,false);
+    assert.equal(payload.generationConfig.maxOutputTokens,256);
+    assert.equal(payload.tools,undefined);
+    return response(JSON.stringify(plan));
+  });
+  assert.equal(rendered.outputTokens,60);
+  assert.equal(rendered.micros,270);
+  assert.match(rendered.content.email,/Hello Private recipient/);
+  await assert.rejects(requestGeminiDraftPlan(input,"fixture",async()=>response("unexpected")),DraftProviderError);
+  await assert.rejects(requestGeminiDraftPlan(input,"fixture",async()=>response(JSON.stringify(plan),250)),DraftProviderError);
+  await assert.rejects(requestGeminiDraftPlan(input,"fixture",async()=>new Response("",{status:429,headers:{"Retry-After":"15"}})),
+    (error:unknown)=>error instanceof DraftProviderError&&error.kind==="rate_limited"&&error.retryAfter===15);
 });
 
 test("draft reviews, versions, leases and attempted spend enforce workspace and evidence boundaries",async t=>{
@@ -100,6 +128,17 @@ test("draft reviews, versions, leases and attempted spend enforce workspace and 
   assert.equal(await one("select active_version v from outreach_drafts"),3);
   assert.equal(await one("select count(*)::int v from outreach_draft_versions"),4);
   assert.equal(await one("select cost_micros v from outreach_generations where id=$1",job),71);
+  const geminiJob=(await one<string>("select queue_outreach_generation($1,$2,3,$3,$4,$5) v",target,lead,randomUUID(),geminiModel,choices))!;
+  const claimForModel=(model:string)=>one<{token:string}|null>(
+    "select claim_outreach_generation_for_model($1,$2,$3,$4,$5) v",target,lead,geminiJob,owner,model);
+  await assert.rejects(claimForModel(geminiModel),/permission denied/i);
+  await work();
+  assert.equal(await claimForModel("gpt-6-luna"),null);
+  const geminiLease=(await claimForModel(geminiModel))!;
+  assert.equal(await finish(geminiJob,geminiLease.token,{outcome:"success",content:body,micros:270,model:geminiModel,inputTokens:400,outputTokens:60}),true);
+  await login(owner);
+  assert.equal(await one("select origin v from outreach_draft_versions where version=5"),"gemini");
+  assert.equal(await one("select active_version v from outreach_drafts"),3);
   const limited=(await queue(3,randomUUID()))!;
   await db.exec("reset role");
   await db.query("insert into private.outreach_attempts(workspace_id,job_id,number,billed_micros) select $1,gen_random_uuid(),1,5000 from generate_series(1,20)",[target]);
@@ -114,8 +153,8 @@ test("draft reviews, versions, leases and attempted spend enforce workspace and 
   await db.query("insert into website_audit_findings values($1,$2,'technical','description_missing','medium','observed','https://example.com/','Contradicts measured description length','Review','SEO')",[target,audit]);
   await login(owner);
   const withEvidence={...choices,findings:["title_missing"]} as DraftOptions;
-  assert.equal(await write(3,"manual",body,withEvidence),5);
-  assert.equal(await write(5,"approve"),5);
+  assert.equal(await write(3,"manual",body,withEvidence),6);
+  assert.equal(await write(6,"approve"),6);
   assert.equal(await review(),true);
   const findingContext=await one<DraftContext>("select outreach_page_context($1,$2) v",target,lead);
   assert.deepEqual(findingContext?.facts.map(fact=>fact.code),["title_missing"]);
@@ -123,5 +162,5 @@ test("draft reviews, versions, leases and attempted spend enforce workspace and 
   await db.exec("reset role;update website_audit_evidence set expires_at=now()-interval '1 day'");
   await login(owner);
   assert.equal(await review(),false);
-  await assert.rejects(write(5,"approve"),/unavailable/i);
+  await assert.rejects(write(6,"approve"),/unavailable/i);
 });

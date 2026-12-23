@@ -24,7 +24,7 @@ export async function updateOutreach(workspace: string, id: string, operation: "
     if(operation==="run" || operation==="cancel"){
       const job = uuidSchema.parse(form.get("job"));
       if(operation==="run"){
-        if(!configuredDraftModel())return {error:"OpenAI is unavailable in this Preview."};
+        if(!configuredDraftModel())return {error:"The configured AI provider is unavailable in this environment."};
         if(!await processOutreachDraft(target,lead,job,user.id))return {error:"The job is unavailable. Refresh to check its status, retry time, or workspace limits."};
       }else{
         const {error,data} = await client.rpc("cancel_outreach_generation",{target,lead,job});
@@ -42,7 +42,7 @@ export async function updateOutreach(workspace: string, id: string, operation: "
       const expected = integer.parse(form.get("version"));
       if(operation==="queue"){
         const model = configuredDraftModel();
-        if(!model)return {error:"An OpenAI key and supported model are required for generation."};
+        if(!model)return {error:"The configured AI provider needs an available API key and supported model."};
         const {error}=await client.rpc("queue_outreach_generation",{target,lead,expected,request_id:uuidSchema.parse(form.get("request")),model,options:parseOptions(form)});
         if(error)return {error:"Could not queue generation. Refresh the draft and confirm your service and evidence selections."};
       }else if(operation==="approve" || operation==="restore"){

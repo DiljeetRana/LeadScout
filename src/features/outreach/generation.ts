@@ -47,7 +47,7 @@ const phrasing = {
 };
 
 export const draftInputSchema = z.object({context: contextSchema, options: optionsSchema});
-type DraftInput = z.infer<typeof draftInputSchema>;
+export type DraftInput = z.infer<typeof draftInputSchema>;
 
 export function compilePlan(plan: unknown, input: DraftInput) {
   const signed = planSchema.parse(plan);
@@ -95,9 +95,7 @@ export class DraftProviderError extends Error {
   }
 }
 
-const outputFormat = {
-  type: "json_schema", name: "grounded_outreach_plan", strict: true,
-  schema: {
+export const planJsonSchema = {
     type: "object", additionalProperties: false,
     properties: {
       finding: {type: "string", enum: ["none", ...factCodes]},
@@ -105,8 +103,15 @@ const outputFormat = {
       mentionCaseStudy: {type: "boolean"},
     },
     required: ["finding","approach","mentionCaseStudy"],
-  },
 };
+
+export const draftPlanInstructions = "Select one provided evidence code (or none if no codes are provided) and a polite outreach approach. Use case study only if available. Output only the required plan. Do not write prose, request data or tools, or assume consent. Direct tone favors asking, warm tone favors sharing, and formal tone favors a review.";
+
+export function draftPlanContext({context,options}: DraftInput) {
+  return JSON.stringify({language: options.language,tone: options.tone,
+    findings: options.findings.filter(code => context.facts.some(fact => fact.code === code)),
+    caseStudyAvailable: Boolean(context.caseStudy), serviceAvailable: Boolean(context.service)});
+}
 
 const responseSchema = z.object({
   status: z.literal("completed"), model: z.string().max(100),
@@ -122,13 +127,26 @@ export async function requestDraftPlan(input: DraftInput, config: {model: DraftM
     headers: {Authorization: "Bearer " + config.key, "Content-Type": "application/json"},
     body: JSON.stringify({
       model: config.model, store: false, tools: [], max_output_tokens: limits.outputTokens, reasoning: {effort: "none"},
-      instructions: "Select one provided evidence code (or none if no codes are provided) and a polite outreach approach. Use case study only if available. Output only the required plan. Do not write prose, request data or tools, or assume consent. Direct tone favors asking, warm tone favors sharing, and formal tone favors a review.",
-      input: JSON.stringify({language: data.options.language,tone: data.options.tone,
-        findings: data.options.findings.filter(code => data.context.facts.some(fact => fact.code === code)),
-        caseStudyAvailable: Boolean(data.context.caseStudy), serviceAvailable: Boolean(data.context.service)}),
-      text: {format: outputFormat},
+      instructions: draftPlanInstructions,
+      input: draftPlanContext(data),
+      text: {format: {type:"json_schema",name:"grounded_outreach_plan",strict:true,schema:planJsonSchema}},
     }),
   }).catch(() => { throw new DraftProviderError("failed"); });
+  const payload = await readProviderJson(response);
+  try {
+    const parsed = responseSchema.parse(payload);
+    const message = parsed.output.filter(item=>item.type==="message").flatMap(item=>item.content ?? []);
+    if(message.length!==1 || message[0].type!=="output_text" || !message[0].text) throw new Error("No valid response");
+    const result = compilePlan(JSON.parse(message[0].text),data);
+    const price = supportedModels[config.model];
+    const micros = Math.ceil(parsed.usage.input_tokens * price.input + parsed.usage.output_tokens * price.output);
+    return {...result, model: parsed.model, inputTokens: parsed.usage.input_tokens, outputTokens: parsed.usage.output_tokens, micros};
+  } catch {
+    throw new DraftProviderError("failed");
+  }
+}
+
+export async function readProviderJson(response: Response): Promise<unknown> {
   if (!response.ok || !response.body) {
     await response.body?.cancel();
     const after = Number(response.headers.get("retry-after"));
@@ -148,13 +166,7 @@ export async function requestDraftPlan(input: DraftInput, config: {model: DraftM
       }
       body += decoder.decode(chunk.value,{stream:true});
     }
-    const parsed = responseSchema.parse(JSON.parse(body + decoder.decode()));
-    const message = parsed.output.filter(item=>item.type==="message").flatMap(item=>item.content ?? []);
-    if(message.length!==1 || message[0].type!=="output_text" || !message[0].text) throw new Error("No valid response");
-    const result = compilePlan(JSON.parse(message[0].text),data);
-    const price = supportedModels[config.model];
-    const micros = Math.ceil(parsed.usage.input_tokens * price.input + parsed.usage.output_tokens * price.output);
-    return {...result, model: parsed.model, inputTokens: parsed.usage.input_tokens, outputTokens: parsed.usage.output_tokens, micros};
+    return JSON.parse(body + decoder.decode());
   } catch {
     throw new DraftProviderError("failed");
   }

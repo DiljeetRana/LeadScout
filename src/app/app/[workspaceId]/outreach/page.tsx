@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ActionForm, Field } from "@/components/action-form";
 import { uuidSchema } from "@/lib/auth/validation";
 import { requireWorkspace } from "@/server/session";
-import { configuredDraftModel } from "@/server/outreach-worker";
+import { configuredDraftModel, selectedDraftProvider } from "@/server/outreach-worker";
 import { channels, channelLabels, contentSchema, contextSchema, languages, optionsSchema, tones, type DraftContent, type DraftContext, type DraftOptions } from "@/features/outreach/model";
 import { updateOutreach } from "./actions";
 import { CopyDraft } from "./copy";
@@ -96,7 +96,9 @@ export default async function OutreachPage({params,searchParams}:{params:Promise
   });
   const generation=generations.data?.[0];
   const pending=generation&&["queued","running"].includes(generation.state);
-  const canGenerate=Boolean(configuredDraftModel()&&process.env.SUPABASE_SECRET_KEY);
+  const model=configuredDraftModel();
+  const useGemini=selectedDraftProvider()==="gemini";
+  const canGenerate=Boolean(model&&process.env.SUPABASE_SECRET_KEY);
   const provenance=person.data.provenance;
   const permitted=provenance&&typeof provenance==="object"&&!Array.isArray(provenance)&&Array.isArray(provenance.allowedUses)&&provenance.allowedUses.includes("outreach_draft");
   const state=review.data?"Approved":active?"Review needed":"No current version";
@@ -140,7 +142,8 @@ export default async function OutreachPage({params,searchParams}:{params:Promise
     </div>
     {editable&&<section className={card}>
       <h2 className="text-xl font-semibold">AI generation</h2>
-      {!canGenerate&&<p>Set OPENAI_API_KEY in Vercel Preview to enable generation.</p>}
+      {!canGenerate&&<p>Set {useGemini?"GEMINI_API_KEY":"OPENAI_API_KEY"} in Vercel Preview to enable generation.</p>}
+      {canGenerate&&<p className="text-sm">{useGemini?"Google Gemini":"OpenAI"} · {model}</p>}
       {canGenerate&&!pending&&<ActionForm action={updateOutreach.bind(null,workspace,lead,"queue")} label={active?"Queue alternative draft":"Queue draft generation"}>
         <input type="hidden" name="version" value={activeVersion}/><input type="hidden" name="request" value={randomUUID()}/>
         <Preferences options={usable} services={services.data??[]} facts={context.facts}/>
@@ -149,7 +152,8 @@ export default async function OutreachPage({params,searchParams}:{params:Promise
         {generation.result_version&&" · version "+generation.result_version}
         {pending&&generation.state==="queued"&&generation.reason==="rate_limited"&&" · Retry after "+time(generation.available_at)}</p>}
       {pending&&<div className="flex flex-wrap gap-4">
-        {canGenerate&&<ActionForm action={updateOutreach.bind(null,workspace,lead,"run")} label="Run queued generation">
+        {canGenerate&&generation.requested_model!==model&&<p className="text-sm">Cancel this request to queue a draft with {useGemini?"Gemini":"OpenAI"}.</p>}
+        {canGenerate&&generation.requested_model===model&&<ActionForm action={updateOutreach.bind(null,workspace,lead,"run")} label="Run queued generation">
           <input type="hidden" name="job" value={generation.id}/>
         </ActionForm>}
         <ActionForm action={updateOutreach.bind(null,workspace,lead,"cancel")} label="Cancel generation">
@@ -181,7 +185,7 @@ export default async function OutreachPage({params,searchParams}:{params:Promise
         return <details key={item.version} className="space-y-2 border-b pb-2">
           <summary className="cursor-pointer">Version {item.version} · {item.origin}{item.version===activeVersion&&" · active"} · {time(item.created_at)}</summary>
           {generation&&<p className="text-sm">{generation.actual_model||generation.requested_model} · Prompt v{generation.prompt_version}
-            {" · "}{generation.input_tokens??0} input / {generation.output_tokens??0} output tokens · {generation.cost_micros} µUSD</p>}
+            {" · "}{generation.input_tokens??0} input / {generation.output_tokens??0} output tokens · {generation.cost_micros} µUSD estimated</p>}
           {generation?.used_finding&&<p className="text-sm">Cited finding · {display(generation.used_finding)}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <div><h3 className="font-semibold">Saved version</h3><dl className="space-y-2">{channels.map(field=><div key={field}>
