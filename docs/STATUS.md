@@ -105,3 +105,21 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 ## Phase 7 external checks and remaining work
 - Hosted migration, Preview smoke and GitHub CI are tracked by the Phase 7 release.
 - Scoring requires no additional provider key. Phase 8 introduces evidence-grounded outreach drafts and is a separate release.
+
+## Phase 8 implemented
+- Adds a plain-text editor for email, follow-up, WhatsApp, and call scripts, with workspace templates, missing-variable previews, comparable immutable versions, copy controls, and explicit approval.
+- Adds a server-scoped OpenAI Responses adapter for structured draft planning, bounded durable runs, cost accounting, and source rechecks. Generated audit claims use validated finding codes. Recipient names, website text, contact details, and inserted workspace copy are kept out of model requests.
+- Supports English, Spanish, and French for generated drafts. Manual drafting, templates, and approval can be verified without an API key. Generation is an explicit queued action in Preview.
+- Phase 9 covers sender connections and delivery.
+
+## Phase 8 local verification
+- ESLint, strict TypeScript, database type drift check, 41 tests, and the optimized Next.js build passed.
+- Fixtures cover tenant isolation, review invalidation, concurrent editing, unsupported model output, source-text isolation, spending limits, and rate-limit retry.
+
+## Phase 8 external verification
+- Live generation requires an OpenAI project API key in Vercel Preview. No sender or delivery credentials are required.
+
+## Phase 8 Gemini Preview option
+- Gemini 3.5 Flash-Lite uses the same source checks, bounded job runner, local personalization, and review as the existing outreach flow. Jobs must match the active provider and never fall back to a different provider.
+- Adapter fixtures cover the restricted request payload, structured validation, token and cost bounds, and HTTP 429 handling. Database fixtures cover job model fencing, historic version preservation, and Gemini attribution.
+- Live verification uses a Gemini API key from a Google AI Studio project eligible for the free tier. Compute a conservative budget estimate from token usage and published rates independently of external billing.
