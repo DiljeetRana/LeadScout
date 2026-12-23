@@ -65,11 +65,19 @@ export async function runJobTick(url: string, secret: string) {
   let steps = 0;
   const deadline = Date.now() + 10_000;
   for (let i = 0; i < 4 && Date.now() < deadline; i++) {
-    const { data, error } = await db.rpc("claim_job", {});
+    const { data, error } = await db.rpc("claim_job_with_scoring", {});
     if (error) throw new Error("outbox_claim_failed");
     if (data === null) break;
     if (data && typeof data === "object" && "recovered" in data) continue;
     const job = claimSchema.parse(data);
+    if (job.kind === "lead_score") {
+      const {data: finished, error: scoringError} = await db.rpc("complete_lead_score", {
+        target: job.workspace, job: job.id, token: job.token,
+      });
+      if (scoringError) throw new Error("scoring_commit_failed");
+      if (finished) steps++;
+      continue;
+    }
     if (job.kind === "discovery") {
       const lease = { target: job.workspace, job: job.id, token: job.token };
       const { data: context, error: contextError } = await db.rpc(

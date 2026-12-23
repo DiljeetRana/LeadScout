@@ -92,3 +92,16 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Technical checks reuse public safe-fetch policies and distinguish observed HTML or HTTP facts from human-review suggestions. The optional PageSpeed Insights adapter distinguishes mobile and desktop, Lighthouse lab metrics, CrUX field data, quota failures and unavailable data.
 - Fixtures cover redirect restrictions, robots, unsafe destinations, failed fetches, metadata, broken links, viewport, unsupported or expired evidence, quota handling, and workspace isolation. Static audit actions require no new provider key.
 - Preview uses manual continuation for persisted audit steps. Hosted PageSpeed verification needs a restricted staging API key. A rendered browser worker, private screenshot storage and scheduled evidence purging remain unconfigured. Phase 7 builds on retained evidence for scoring.
+
+## Phase 7 implemented
+- Adds versioned score weights and thresholds, immutable recalculation snapshots, source-linked recommendations, explicit qualification decisions, and a workspace dashboard with priority, qualification, assignment, and coverage filters.
+- Uses the leased job outbox for requested recalculations, with an authorized manual runner for Preview. Old workers leave this job type for a compatible worker.
+- Records data-use permission for eligible workspace imports. Display-only provider fields do not enter scoring. Suppression, exclusion and merged records are excluded from ranking and qualification counts.
+
+## Phase 7 verification
+- Embedded PostgreSQL fixtures verify score arithmetic, coverage and thresholds, unknown/expired evidence, overlap caps, derived-use permission and revocation, configuration staleness, tenant isolation, dashboard counts, explicit jobs and lease fencing.
+- ESLint, strict TypeScript, database type drift check, 38 tests, and the optimized Next.js build passed locally.
+
+## Phase 7 external checks and remaining work
+- Hosted migration, Preview smoke and GitHub CI are tracked by the Phase 7 release.
+- Scoring requires no additional provider key. Phase 8 introduces evidence-grounded outreach drafts and is a separate release.

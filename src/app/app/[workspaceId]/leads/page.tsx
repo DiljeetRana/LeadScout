@@ -4,6 +4,9 @@ import { uuidSchema } from "@/lib/auth/validation";
 import { ActionForm,Field } from "@/components/action-form";
 import { change,contactScan } from "./actions";
 import { ImportLeads } from "./import";
+import { LeadScore } from "../scoring/lead-score";
+import { ranksSchema } from "../scoring/data";
+import type { z } from "zod";
 
 export const dynamic="force-dynamic";
 const states=["new","qualified","contacted","replied","meeting","won","lost","suppressed"];
@@ -51,9 +54,10 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{wo
   const parsed=listing?.data;
   const result=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:{};
   const leads=(Array.isArray(result.rows)?result.rows:[]) as Listing[];
+  const ranks=leads.length?ranksSchema.safeParse((await client.rpc("lead_rank_summary",{target:workspace,leads:leads.map(lead=>lead.id)})).data).data:undefined;
   const detail=leadId.success?<LeadDetail workspace={workspace} leadId={leadId.data} editable={editable} manager={manager} display={display} options={options} lists={named}/>:null;
   return <main className="mx-auto max-w-6xl space-y-5 p-5 sm:py-8">
-    <div className="flex flex-wrap gap-5"><Link href={"/app/"+workspace} className={link}>Workspace</Link><Link href={"/app/"+workspace+"/discovery"} className={link}>Discovery</Link><Link href={path} className={link}>All leads</Link></div>
+    <div className="flex flex-wrap gap-5"><Link href={"/app/"+workspace} className={link}>Workspace</Link><Link href={"/app/"+workspace+"/discovery"} className={link}>Discovery</Link><Link href={"/app/"+workspace+"/scoring"} className={link}>Qualification dashboard</Link><Link href={path} className={link}>All leads</Link></div>
     <h1 className="text-3xl font-bold">Lead pipeline</h1>
     {lists.error||members.error||listing?.error?<p role="alert">Pipeline unavailable. Check that the Phase 5 migration is applied.</p>:null}
     {detail??<>
@@ -80,8 +84,8 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{wo
             <label>Tag<input className={control} name="value" maxLength={40}/></label>
             {manager&&<label>Assignee<select className={control} name="assignee"><option value="">Unassigned</option>{options}</select></label>}
           </div>
-          <LeadRows leads={leads} path={path} display={display} selectable/>
-        </ActionForm>:<LeadRows leads={leads} path={path} display={display}/>)}
+          <LeadRows leads={leads} path={path} display={display} ranks={ranks} selectable/>
+        </ActionForm>:<LeadRows leads={leads} path={path} display={display} ranks={ranks}/>)}
         <nav className="flex gap-4" aria-label="Lead pages">{page>1&&<Link className={link} href={pageLink(page-1)}>Previous</Link>}{Number(result.total??0)>page*20&&<Link className={link} href={pageLink(page+1)}>Next</Link>}</nav>
       </section>
       {manager&&<section className={card}>
@@ -92,17 +96,20 @@ export default async function Pipeline({params,searchParams}:{params:Promise<{wo
   </main>;
 }
 
-function LeadRows({leads,path,display,selectable}:{leads:Listing[];path:string;display:(id:string)=>string;selectable?:boolean}){
+function LeadRows({leads,path,display,selectable,ranks}:{leads:Listing[];path:string;display:(id:string)=>string;selectable?:boolean;ranks?:z.infer<typeof ranksSchema>}){
   return <ul className="divide-y">{leads.map(lead=><li className="flex flex-wrap items-center gap-3 py-3" key={lead.id}>
     {selectable&&<input type="checkbox" name="ids" value={lead.id} aria-label={"Select "+lead.name}/>}
     <Link className={link} href={path+"?lead="+lead.id}>{lead.name}</Link>
     <span className="text-sm">{[lead.status,lead.city,lead.country,lead.owner_id&&display(lead.owner_id)].filter(Boolean).join(" · ")}</span>
+    {ranks?.[lead.id] && <Link className="text-sm text-emerald-800 underline" href={path+"?lead="+lead.id+"#lead-score"}>
+      {ranks[lead.id].score === null ? "Unscored" : `Score ${ranks[lead.id].score}/100`} · {ranks[lead.id].qualification}
+    </Link>}
   </li>)}</ul>;
 }
 
 async function LeadDetail({workspace,leadId,editable,manager,display,options,lists}:{workspace:string;leadId:string;editable:boolean;manager:boolean;display:(id:string)=>string;options:React.ReactNode;lists:{id:string;name:string}[]}){
   const {client}=await requireWorkspace(workspace);
-  const [record,stage,items,contacts,evidence,correction,memberships,duplicates]=await Promise.all([
+  const [record,stage,items,contacts,evidence,correction,memberships,duplicates,score]=await Promise.all([
     client.from("leads").select("name,website,industry,country,city,origin,observed_at,provenance").eq("workspace_id",workspace).eq("id",leadId).maybeSingle(),
     client.from("lead_pipeline").select("status,owner_id,merged_into").eq("workspace_id",workspace).eq("lead_id",leadId).maybeSingle(),
     client.from("lead_items").select("id,kind,body,done,actor_id,created_at").eq("workspace_id",workspace).eq("lead_id",leadId).order("created_at",{ascending:false}).limit(100),
@@ -111,11 +118,13 @@ async function LeadDetail({workspace,leadId,editable,manager,display,options,lis
     client.from("lead_website_corrections").select("website,evidence_url").eq("workspace_id",workspace).eq("lead_id",leadId).maybeSingle(),
     client.from("lead_list_items").select("list_id").eq("workspace_id",workspace).eq("lead_id",leadId).limit(100),
     client.from("duplicate_reviews").select("lead_id,other_id").eq("workspace_id",workspace).eq("resolved",false).or("lead_id.eq."+leadId+",other_id.eq."+leadId).limit(10),
+    client.rpc("lead_score_detail",{target:workspace,lead:leadId}),
   ]);
   if(!record.data||[record,stage,items,contacts,evidence,correction,memberships,duplicates].some(result=>result.error))return <p role="alert">This lead is unavailable or its source record has expired.</p>;
   const lead=record.data, state=stage.data;
   const website=safeLink(correction.data?.website??lead.website);
   const provenance=lead.provenance;
+  const permissions=provenance&&typeof provenance==="object"&&!Array.isArray(provenance)?provenance.allowedUses:null;
   const source=safeLink(provenance&&typeof provenance==="object"&&!Array.isArray(provenance)&&typeof provenance.source==="string"?provenance.source:null);
   const detailPath="/app/"+workspace+"/leads?lead=";
   return <>
@@ -132,6 +141,8 @@ async function LeadDetail({workspace,leadId,editable,manager,display,options,lis
         {manager&&<ActionForm action={change.bind(null,workspace,"assign",leadId)} label="Assign owner"><label>Assignee<select name="value" className={control} defaultValue={state?.owner_id??""}><option value="">Unassigned</option>{options}</select></label></ActionForm>}
       </div>}
     </section>
+    <LeadScore workspace={workspace} lead={leadId} detail={score.data} editable={editable}
+      csvPermission={manager&&lead.origin==="customer_csv"?Array.isArray(permissions)&&permissions.includes("derive"):undefined}/>
     <section className={card}>
       <h2 className="text-xl font-semibold">Contact evidence</h2>
       <p className="text-sm">Public business contacts only. Syntax checks do not verify mailbox ownership, DNS/MX, deliverability, or permission to contact.</p>
@@ -165,7 +176,7 @@ async function LeadDetail({workspace,leadId,editable,manager,display,options,lis
       })}
       {!duplicates.data?.length&&<p>No unresolved duplicate matches.</p>}
     </section>
-    <section className={card}>
+    <section id="lead-tasks" className={card}>
       <h2 className="text-xl font-semibold">Notes, tasks, and activity</h2>
       <ul className="space-y-3">{items.data?.map(item=><li className="border-b pb-3" key={item.id}>
         <p className="whitespace-pre-wrap break-words"><strong className="capitalize">{item.kind}</strong> · {item.body}{item.done&&" · Done"}</p>

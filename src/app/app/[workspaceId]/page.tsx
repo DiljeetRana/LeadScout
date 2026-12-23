@@ -78,8 +78,7 @@ export default async function Workspace({
         </p>
         <h1 className="text-3xl font-bold">{workspace.name}</h1>
         <p className="mt-3 text-slate-600">
-          Manage your workspace and team. Business targeting and lead discovery
-          arrive in the following phases.
+          Manage your workspace, find leads, and review sales opportunities.
         </p>
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -89,6 +88,7 @@ export default async function Workspace({
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/jobs"}>Job monitor</Link>
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/discovery"}>Business discovery</Link>
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/leads"}>Lead pipeline</Link>
+          <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/scoring"}>Qualification dashboard</Link>
           {manager ? (
             <ActionForm action={workspaceMutation}>
               <Hidden op="update" id={id} />

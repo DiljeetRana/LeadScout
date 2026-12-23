@@ -40,8 +40,13 @@ export default async function Audits({params,searchParams}:{params:Promise<{work
   ]);
   if(!lead.data||lead.error||runs.error||services.error)return <main className="mx-auto max-w-3xl space-y-4 p-6"><h1 className="text-3xl font-bold">Audit unavailable</h1><p>Check the lead, permissions, and staging migration.</p><Link className={link} href={"/app/"+workspace+"/leads"}>Return to leads</Link></main>;
   const recent=runs.data;
-  const selection=recent.find(run=>run.id===query.run)??recent[0];
-  const previous=recent.slice(selection?recent.findIndex(run=>run.id===selection.id)+1:0).find(run=>run.state==="completed");
+  const requested=uuidSchema.safeParse(query.run);
+  const recentSelection=recent.find(run=>run.id===query.run);
+  const archived=requested.success&&!recentSelection
+    ? await client.from("website_audits").select("id,state,step,target_url,created_at,finished_at,retry_at").eq("workspace_id",workspace).eq("lead_id",leadId).eq("id",requested.data).maybeSingle()
+    : null;
+  const selection=recentSelection??archived?.data??recent[0];
+  const previous=selection&&recent.find(run=>run.created_at<selection.created_at&&run.state==="completed");
   const editable=role!=="viewer";
   const filter=typeof query.severity==="string"&&severities.includes(query.severity)?query.severity:"";
   const [evidence,findings,comparison]=selection?await Promise.all([
