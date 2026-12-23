@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { channels, type DraftContent } from "@/features/outreach/model";
-
-export const channelLabels = {subject:"Email subject",email:"Email body",followup:"Follow-up",whatsapp:"WhatsApp draft",call:"Cold-call script"};
+import { channels, channelLabels, type DraftContent } from "@/features/outreach/model";
 
 export function CopyDraft({body}: {body:DraftContent}){
   const [status,setStatus]=useState("");

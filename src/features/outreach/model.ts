@@ -4,6 +4,7 @@ export const languages = ["en", "es", "fr"] as const;
 export const tones = ["direct", "warm", "formal"] as const;
 export const factCodes = ["title_missing", "description_missing", "alt_missing", "viewport_missing", "unencrypted_transport"] as const;
 export const channels = ["subject","email","followup","whatsapp","call"] as const;
+export const channelLabels = {subject:"Email subject",email:"Email body",followup:"Follow-up",whatsapp:"WhatsApp draft",call:"Cold-call script"};
 export const contentSchema = z.object(Object.fromEntries(channels.map(key => [key, z.string().trim().min(1).max(key === "subject" ? 160 : 3000)])) as Record<typeof channels[number], z.ZodString>).strict();
 export type DraftContent = z.infer<typeof contentSchema>;
 export const optionsSchema = z.object({

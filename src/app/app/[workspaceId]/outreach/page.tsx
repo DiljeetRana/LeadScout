@@ -4,9 +4,9 @@ import { ActionForm, Field } from "@/components/action-form";
 import { uuidSchema } from "@/lib/auth/validation";
 import { requireWorkspace } from "@/server/session";
 import { configuredDraftModel } from "@/server/outreach-worker";
-import { channels, contentSchema, contextSchema, languages, optionsSchema, tones, type DraftContent, type DraftContext, type DraftOptions } from "@/features/outreach/model";
+import { channels, channelLabels, contentSchema, contextSchema, languages, optionsSchema, tones, type DraftContent, type DraftContext, type DraftOptions } from "@/features/outreach/model";
 import { updateOutreach } from "./actions";
-import { CopyDraft, channelLabels } from "./copy";
+import { CopyDraft } from "./copy";
 import { TemplatePreview } from "./template-preview";
 
 export const dynamic = "force-dynamic";

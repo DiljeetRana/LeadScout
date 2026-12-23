@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import type { FormAction } from "@/components/action-form";
-import { channels, renderTemplate, type DraftContent, type DraftContext, type DraftOptions } from "@/features/outreach/model";
-import { channelLabels } from "./copy";
+import { channels, channelLabels, renderTemplate, type DraftContent, type DraftContext, type DraftOptions } from "@/features/outreach/model";
 
 export function TemplatePreview({templates,context,options,version,action}:{
   templates:{id:string;name:string;language:string;content:DraftContent}[];
