@@ -5,10 +5,11 @@ const database = await createDatabase();
 try {
   const columns = (
     await database.query(
-      `select table_name,column_name,data_type,is_nullable,column_default from information_schema.columns where table_schema='public' order by table_name,ordinal_position`,
+      `select table_name,column_name,udt_name,is_nullable,column_default from information_schema.columns where table_schema='public' order by table_name,ordinal_position`,
     )
   ).rows;
   function type(sql) {
+    if (sql.startsWith("_")) return type(sql.slice(1)) + "[]";
     if (
       ["uuid", "text", "timestamp with time zone", "timestamptz"].includes(sql)
     )
@@ -31,7 +32,7 @@ try {
         cs
           .map(
             (c) =>
-              `${c.column_name}${shape === "Update" || (shape === "Insert" && (c.column_default !== null || c.is_nullable === "YES")) ? "?" : ""}:${type(c.data_type)}${c.is_nullable === "YES" ? "|null" : ""}`,
+              `${c.column_name}${shape === "Update" || (shape === "Insert" && (c.column_default !== null || c.is_nullable === "YES")) ? "?" : ""}:${type(c.udt_name)}${c.is_nullable === "YES" ? "|null" : ""}`,
           )
           .join(";") +
         "};\n";

@@ -133,10 +133,40 @@ Insert:{id:string;display_name?:string;created_at?:string;updated_at?:string};
 Update:{id?:string;display_name?:string;created_at?:string;updated_at?:string};
 Relationships:[];
 };
+qualification_decisions:{
+Row:{workspace_id:string;lead_id:string;id:string;actor_id:string;decision:string;reason:string;reviewed_for_outreach:boolean;score_job_id:string|null;created_at:string};
+Insert:{workspace_id:string;lead_id:string;id?:string;actor_id:string;decision:string;reason:string;reviewed_for_outreach:boolean;score_job_id?:string|null;created_at?:string};
+Update:{workspace_id?:string;lead_id?:string;id?:string;actor_id?:string;decision?:string;reason?:string;reviewed_for_outreach?:boolean;score_job_id?:string|null;created_at?:string};
+Relationships:[];
+};
 saved_searches:{
 Row:{workspace_id:string;id:string;name:string;archived:boolean;version:number};
 Insert:{workspace_id:string;id?:string;name:string;archived?:boolean;version?:number};
 Update:{workspace_id?:string;id?:string;name?:string;archived?:boolean;version?:number};
+Relationships:[];
+};
+score_configs:{
+Row:{workspace_id:string;version:number;preset:string;weights:number[];threshold:number;minimum_confidence:number;created_at:string};
+Insert:{workspace_id:string;version:number;preset:string;weights:number[];threshold:number;minimum_confidence:number;created_at?:string};
+Update:{workspace_id?:string;version?:number;preset?:string;weights?:number[];threshold?:number;minimum_confidence?:number;created_at?:string};
+Relationships:[];
+};
+score_recommendations:{
+Row:{workspace_id:string;lead_id:string;job_id:string;recommendations:Json};
+Insert:{workspace_id:string;lead_id:string;job_id:string;recommendations:Json};
+Update:{workspace_id?:string;lead_id?:string;job_id?:string;recommendations?:Json};
+Relationships:[];
+};
+score_requests:{
+Row:{workspace_id:string;job_id:string;lead_id:string;config_version:number;actor_id:string};
+Insert:{workspace_id:string;job_id:string;lead_id:string;config_version:number;actor_id:string};
+Update:{workspace_id?:string;job_id?:string;lead_id?:string;config_version?:number;actor_id?:string};
+Relationships:[];
+};
+score_snapshots:{
+Row:{workspace_id:string;lead_id:string;job_id:string;config_version:number;score:number|null;confidence:number;components:Json;evidence:Json;suggested_qualification:string;created_at:string;valid_until:string};
+Insert:{workspace_id:string;lead_id:string;job_id:string;config_version:number;score?:number|null;confidence:number;components:Json;evidence:Json;suggested_qualification:string;created_at?:string;valid_until:string};
+Update:{workspace_id?:string;lead_id?:string;job_id?:string;config_version?:number;score?:number|null;confidence?:number;components?:Json;evidence?:Json;suggested_qualification?:string;created_at?:string;valid_until?:string};
 Relationships:[];
 };
 search_versions:{
@@ -204,8 +234,10 @@ accept_invitation:{Args:{secret:string};Returns:string};
 change_member_role:{Args:{target:string;member_id:string;new_role:string};Returns:undefined};
 change_pipeline:{Args:{target:string;operation:string;payload:Json};Returns:undefined};
 claim_job:{Args:Record<PropertyKey, never>;Returns:Json};
+claim_job_with_scoring:{Args:Record<PropertyKey, never>;Returns:Json};
 claim_website_audit:{Args:{target:string;item:string;actor:string};Returns:Json};
 commit_discovery_page:{Args:{target:string;job:string;token:string;results:Json;next_cursor?:number};Returns:boolean};
+complete_lead_score:{Args:{target:string;job:string;token:string};Returns:boolean};
 consume_auth_limit:{Args:{bucket_id:string;max_attempts:number;window_seconds:number};Returns:boolean};
 create_workspace:{Args:{workspace_name:string};Returns:string};
 discovery_context:{Args:{target:string;job:string;token:string};Returns:Json};
@@ -215,6 +247,8 @@ finish_job:{Args:{target:string;job:string;token:string;outcome:string;delay_sec
 finish_website_audit:{Args:{target:string;item:string;lease_token:string;observation:Json};Returns:boolean};
 import_leads:{Args:{target:string;entries:Json;permitted:boolean};Returns:Json};
 issue_invitation:{Args:{target:string;recipient:string;invited_role:string;secret_hash:string};Returns:string};
+lead_rank_summary:{Args:{target:string;leads:string[]};Returns:Json};
+lead_score_detail:{Args:{target:string;lead:string};Returns:Json};
 manage_discovery:{Args:{target:string;operation:string;item:string;request_id?:string};Returns:string};
 manage_job:{Args:{target:string;operation:string;request_id?:string;job?:string;minutes?:number};Returns:string};
 manage_lead:{Args:{target:string;lead:string;operation:string;website_url?:string;evidence?:string;duplicate?:string};Returns:undefined};
@@ -223,12 +257,18 @@ pipeline_page:{Args:{target:string;search?:string;status_filter?:string;list_fil
 purge_expired_contacts:{Args:Record<PropertyKey, never>;Returns:number};
 purge_expired_discovery:{Args:Record<PropertyKey, never>;Returns:number};
 purge_expired_website_audit_evidence:{Args:Record<PropertyKey, never>;Returns:number};
+qualify_lead:{Args:{target:string;lead:string;outcome:string;note:string;outreach_reviewed:boolean};Returns:undefined};
+queue_lead_score:{Args:{target:string;lead:string;request_id:string};Returns:string};
 record_contact_scan:{Args:{target:string;lead:string;actor:string;source:string;observations:Json};Returns:number};
 remove_member:{Args:{target:string;member_id:string};Returns:undefined};
 reserve_contact_scan:{Args:{target:string;lead:string;page_origin:string};Returns:boolean};
 revoke_invitation:{Args:{target:string;invitation_id:string};Returns:undefined};
+run_queued_lead_score:{Args:{target:string;lead:string;job:string};Returns:boolean};
 save_profile:{Args:{new_name:string};Returns:undefined};
+save_score_config:{Args:{target:string;expected_version:number;template:string;amounts:number[];qualification_threshold:number;confidence_floor:number};Returns:number};
 save_workspace_settings:{Args:{workspace:string;operation:string;payload?:Json;item?:string};Returns:string};
+scoring_dashboard:{Args:{target:string;filter?:string;page_number?:number};Returns:Json};
+set_score_data_permission:{Args:{target:string;lead:string;permitted:boolean};Returns:undefined};
 transfer_workspace:{Args:{target:string;new_owner:string};Returns:undefined};
 update_workspace:{Args:{target:string;new_name:string;new_timezone:string};Returns:undefined};
 };Enums:{[_ in never]:never};CompositeTypes:{[_ in never]:never}}};

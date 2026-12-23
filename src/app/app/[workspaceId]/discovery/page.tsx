@@ -5,6 +5,7 @@ import { requireWorkspace } from "@/server/session";
 import { uuidSchema } from "@/lib/auth/validation";
 import { estimate, pageCap, resultCap } from "@/features/discovery/wikidata";
 import { changeLead, runDiscovery } from "./actions";
+import { ranksSchema } from "../scoring/data";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +135,9 @@ export default async function DiscoveryPage({
     .order("id")
     .range((page - 1) * pageSize, page * pageSize - 1);
   const leadIds = leads.data?.map((lead) => lead.id) ?? [];
+  const ranks = leadIds.length
+    ? ranksSchema.safeParse((await client.rpc("lead_rank_summary", {target: workspaceId, leads: leadIds})).data).data
+    : undefined;
   const [corrections, reviews] = leadIds.length
     ? await Promise.all([
         client
@@ -385,6 +389,9 @@ export default async function DiscoveryPage({
                 className="space-y-3 rounded-lg border border-slate-200 p-4"
               >
                 <h3 className="font-bold"><Link className={link} href={"/app/" + workspaceId + "/leads?lead=" + lead.id}>{lead.name}</Link></h3>
+                {ranks?.[lead.id] && <Link className={link+" text-sm"} href={"/app/" + workspaceId + "/leads?lead=" + lead.id + "#lead-score"}>
+                  {ranks[lead.id].score === null ? "Unscored" : `Score ${ranks[lead.id].score}/100`} · {ranks[lead.id].qualification}
+                </Link>}
                 <p>
                   {[lead.industry, lead.city, lead.country]
                     .filter(Boolean)
