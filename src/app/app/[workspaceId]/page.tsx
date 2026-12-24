@@ -89,6 +89,7 @@ export default async function Workspace({
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/discovery"}>Business discovery</Link>
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/leads"}>Lead pipeline</Link>
           <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/scoring"}>Qualification dashboard</Link>
+          <Link className="mb-4 ml-4 inline-block font-semibold text-emerald-800 underline" href={"/app/" + id + "/delivery"}>Email delivery</Link>
           {manager ? (
             <ActionForm action={workspaceMutation}>
               <Hidden op="update" id={id} />

@@ -43,6 +43,36 @@ Insert:{workspace_id:string;lead_id:string;other_id:string;resolved?:boolean};
 Update:{workspace_id?:string;lead_id?:string;other_id?:string;resolved?:boolean};
 Relationships:[];
 };
+email_provider_events:{
+Row:{workspace_id:string;message_id:string;event_id:string;event_type:string;occurred_at:string};
+Insert:{workspace_id:string;message_id:string;event_id:string;event_type:string;occurred_at:string};
+Update:{workspace_id?:string;message_id?:string;event_id?:string;event_type?:string;occurred_at?:string};
+Relationships:[];
+};
+email_recipient_permissions:{
+Row:{workspace_id:string;lead_id:string;address:string;status:string;evidence:string;confirmed_by:string;confirmed_at:string};
+Insert:{workspace_id:string;lead_id:string;address:string;status:string;evidence:string;confirmed_by:string;confirmed_at?:string};
+Update:{workspace_id?:string;lead_id?:string;address?:string;status?:string;evidence?:string;confirmed_by?:string;confirmed_at?:string};
+Relationships:[];
+};
+email_send_attempts:{
+Row:{workspace_id:string;message_id:string;state:string;started_at:string;finished_at:string|null};
+Insert:{workspace_id:string;message_id:string;state:string;started_at?:string;finished_at?:string|null};
+Update:{workspace_id?:string;message_id?:string;state?:string;started_at?:string;finished_at?:string|null};
+Relationships:[];
+};
+email_sender_connections:{
+Row:{workspace_id:string;from_email:string;mode:string;state:string;daily_limit:number;connected_by:string;connected_at:string;last_accepted_at:string|null};
+Insert:{workspace_id:string;from_email:string;mode:string;state?:string;daily_limit:number;connected_by:string;connected_at?:string;last_accepted_at?:string|null};
+Update:{workspace_id?:string;from_email?:string;mode?:string;state?:string;daily_limit?:number;connected_by?:string;connected_at?:string;last_accepted_at?:string|null};
+Relationships:[];
+};
+email_suppressions:{
+Row:{workspace_id:string;address:string;reason:string;created_at:string};
+Insert:{workspace_id:string;address:string;reason:string;created_at?:string};
+Update:{workspace_id?:string;address?:string;reason?:string;created_at?:string};
+Relationships:[];
+};
 exclusions:{
 Row:{workspace_id:string;kind:string;value:string};
 Insert:{workspace_id:string;kind:string;value:string};
@@ -125,6 +155,12 @@ memberships:{
 Row:{workspace_id:string;user_id:string;role:string;created_at:string};
 Insert:{workspace_id:string;user_id:string;role:string;created_at?:string};
 Update:{workspace_id?:string;user_id?:string;role?:string;created_at?:string};
+Relationships:[];
+};
+outbound_emails:{
+Row:{workspace_id:string;id:string;request_id:string;lead_id:string|null;draft_version:number|null;kind:string;recipient:string;from_email:string;subject:string;body:string;content_hash:string;actor_id:string;state:string;provider_id:string|null;unsubscribe_id:string;replied_at:string|null;unsubscribed_at:string|null;created_at:string;updated_at:string};
+Insert:{workspace_id:string;id?:string;request_id:string;lead_id?:string|null;draft_version?:number|null;kind:string;recipient:string;from_email:string;subject:string;body:string;content_hash:string;actor_id:string;state?:string;provider_id?:string|null;unsubscribe_id?:string;replied_at?:string|null;unsubscribed_at?:string|null;created_at?:string;updated_at?:string};
+Update:{workspace_id?:string;id?:string;request_id?:string;lead_id?:string|null;draft_version?:number|null;kind?:string;recipient?:string;from_email?:string;subject?:string;body?:string;content_hash?:string;actor_id?:string;state?:string;provider_id?:string|null;unsubscribe_id?:string;replied_at?:string|null;unsubscribed_at?:string|null;created_at?:string;updated_at?:string};
 Relationships:[];
 };
 outreach_draft_versions:{
@@ -261,22 +297,27 @@ Relationships:[];
 };
 };Views:{[_ in never]:never};Functions:{
 accept_invitation:{Args:{secret:string};Returns:string};
+cancel_outbound_email:{Args:{target:string;item:string};Returns:boolean};
 cancel_outreach_generation:{Args:{target:string;lead:string;job:string};Returns:boolean};
 change_member_role:{Args:{target:string;member_id:string;new_role:string};Returns:undefined};
 change_pipeline:{Args:{target:string;operation:string;payload:Json};Returns:undefined};
+check_outbound_email_status:{Args:{target:string;item:string};Returns:boolean};
 claim_job:{Args:Record<PropertyKey, never>;Returns:Json};
 claim_job_with_scoring:{Args:Record<PropertyKey, never>;Returns:Json};
+claim_outbound_email:{Args:{target:string;item:string;actor:string;from_address:string;allowed_mode:string;sink:string};Returns:Json};
 claim_outreach_generation:{Args:{target:string;lead:string;job:string;actor:string};Returns:Json};
 claim_outreach_generation_for_model:{Args:{target:string;lead:string;job:string;actor:string;expected_model:string};Returns:Json};
 claim_website_audit:{Args:{target:string;item:string;actor:string};Returns:Json};
 commit_discovery_page:{Args:{target:string;job:string;token:string;results:Json;next_cursor?:number};Returns:boolean};
 complete_lead_score:{Args:{target:string;job:string;token:string};Returns:boolean};
+configure_email_sender:{Args:{target:string;actor:string;address:string;delivery_mode:string;cap:number};Returns:boolean};
 consume_auth_limit:{Args:{bucket_id:string;max_attempts:number;window_seconds:number};Returns:boolean};
 create_workspace:{Args:{workspace_name:string};Returns:string};
 discovery_context:{Args:{target:string;job:string;token:string};Returns:Json};
 dispatch_job_schedules:{Args:Record<PropertyKey, never>;Returns:number};
 export_leads:{Args:{target:string};Returns:Json};
 finish_job:{Args:{target:string;job:string;token:string;outcome:string;delay_seconds?:number;progress?:Json};Returns:boolean};
+finish_outbound_email:{Args:{target:string;item:string;fence:string;outcome:string;receipt?:string};Returns:boolean};
 finish_outreach_generation:{Args:{target:string;job:string;token:string;result:Json};Returns:boolean};
 finish_website_audit:{Args:{target:string;item:string;lease_token:string;observation:Json};Returns:boolean};
 import_leads:{Args:{target:string;entries:Json;permitted:boolean};Returns:Json};
@@ -284,6 +325,7 @@ issue_invitation:{Args:{target:string;recipient:string;invited_role:string;secre
 lead_rank_summary:{Args:{target:string;leads:string[]};Returns:Json};
 lead_score_detail:{Args:{target:string;lead:string};Returns:Json};
 manage_discovery:{Args:{target:string;operation:string;item:string;request_id?:string};Returns:string};
+manage_email_sender:{Args:{target:string;action:string};Returns:boolean};
 manage_job:{Args:{target:string;operation:string;request_id?:string;job?:string;minutes?:number};Returns:string};
 manage_lead:{Args:{target:string;lead:string;operation:string;website_url?:string;evidence?:string;duplicate?:string};Returns:undefined};
 manage_website_audit:{Args:{target:string;lead:string;operation:string;item:string;performance_enabled?:boolean};Returns:string};
@@ -295,8 +337,12 @@ purge_expired_discovery:{Args:Record<PropertyKey, never>;Returns:number};
 purge_expired_website_audit_evidence:{Args:Record<PropertyKey, never>;Returns:number};
 qualify_lead:{Args:{target:string;lead:string;outcome:string;note:string;outreach_reviewed:boolean};Returns:undefined};
 queue_lead_score:{Args:{target:string;lead:string;request_id:string};Returns:string};
+queue_outbound_email:{Args:{target:string;actor:string;request_id:string;from_address:string;allowed_mode:string;recipient:string;sink:string;lead?:string;revision?:number};Returns:string};
 queue_outreach_generation:{Args:{target:string;lead:string;expected:number;request_id:string;model:string;options:Json};Returns:string};
 record_contact_scan:{Args:{target:string;lead:string;actor:string;source:string;observations:Json};Returns:number};
+record_email_permission:{Args:{target:string;lead:string;recipient:string;proof:string;opted_in:boolean};Returns:undefined};
+record_outbound_provider_event:{Args:{event_key:string;receipt:string;delivered_to:string;sent_from:string;outcome:string;event_time:string;message?:string};Returns:boolean};
+record_outbound_reply:{Args:{target:string;item:string};Returns:boolean};
 remove_member:{Args:{target:string;member_id:string};Returns:undefined};
 reserve_contact_scan:{Args:{target:string;lead:string;page_origin:string};Returns:boolean};
 revoke_invitation:{Args:{target:string;invitation_id:string};Returns:undefined};
@@ -309,6 +355,7 @@ scoring_dashboard:{Args:{target:string;filter?:string;page_number?:number};Retur
 set_outreach_data_permission:{Args:{target:string;lead:string;permitted:boolean};Returns:undefined};
 set_score_data_permission:{Args:{target:string;lead:string;permitted:boolean};Returns:undefined};
 transfer_workspace:{Args:{target:string;new_owner:string};Returns:undefined};
+unsubscribe_outbound_email:{Args:{preference:string};Returns:boolean};
 update_workspace:{Args:{target:string;new_name:string;new_timezone:string};Returns:undefined};
 write_outreach_draft:{Args:{target:string;lead:string;expected:number;operation:string;body:Json;options:Json;candidate?:number};Returns:number};
 };Enums:{[_ in never]:never};CompositeTypes:{[_ in never]:never}}};

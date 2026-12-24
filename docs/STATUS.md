@@ -123,3 +123,15 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 - Gemini 3.5 Flash-Lite uses the same source checks, bounded job runner, local personalization, and review as the existing outreach flow. Jobs must match the active provider and never fall back to a different provider.
 - Adapter fixtures cover the restricted request payload, structured validation, token and cost bounds, and HTTP 429 handling. Database fixtures cover job model fencing, historic version preservation, and Gemini attribution.
 - Live verification uses a Gemini API key from a Google AI Studio project eligible for the free tier. Compute a conservative budget estimate from token usage and published rates independently of external billing.
+
+## Phase 9 implemented
+- Adds a domain-scoped Resend pilot connection, owner/admin enable, pause and disconnect, controlled Preview test mailbox, durable queue and dispatch, signed provider events, suppression, and opaque one-click preferences.
+- Binds an opt-in send to the approved draft version, exact recipient confirmation and consent evidence. Rechecks both the approval and suppression at dispatch. Uses plain text and a stable delivery key. Ambiguous requests await reconciliation through provider events or the Resend logs. Replies are recorded manually.
+- Phase 9 provides the verified-domain API path. OAuth and outbound campaigns are outside the pilot. Phase 10 adds campaign scheduling.
+
+## Phase 9 external verification
+- A verified Resend sender domain, Sending access key, webhook signing secret, and authorized controlled mailbox are needed for live Provider and inbox verification.
+
+## Phase 9 local verification
+- Lint, strict TypeScript, database type drift check, 45 tests, and optimized Next.js build passed.
+- Fixtures verify the Preview sink, stale approval and revoked consent blocking, idempotent queue requests, unknown-state reconciliation, recipient suppression, forged webhooks, replay rejection, and workspace isolation.

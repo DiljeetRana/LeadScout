@@ -105,7 +105,7 @@ export default async function OutreachPage({params,searchParams}:{params:Promise
   const duplicate=active&&history.some(item=>item.version!==activeVersion&&item.body.email.replace(/\s+/g," ").trim().toLowerCase()===active.body.email.replace(/\s+/g," ").trim().toLowerCase());
   const meta=(version:number)=>generations.data?.find(item=>item.result_version===version);
   return <main className="mx-auto max-w-6xl space-y-5 p-5 sm:py-8">
-    <nav className="flex gap-4"><Link className={link} href={leadPath}>Return to lead</Link><Link className={link} href={base+"/audits?lead="+lead}>Website audits</Link></nav>
+    <nav className="flex flex-wrap gap-4"><Link className={link} href={leadPath}>Return to lead</Link><Link className={link} href={base+"/audits?lead="+lead}>Website audits</Link><Link className={link} href={base+"/delivery?lead="+lead}>Email delivery</Link></nav>
     <h1 className="text-3xl font-bold">Outreach drafts</h1>
     <p>{person.data.name} · {state}</p>
     {sourceChanged&&<p role="status" className="text-amber-800">Source evidence changed. Review the current evidence and save a new version.</p>}
