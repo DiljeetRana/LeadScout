@@ -89,6 +89,12 @@ Apply supabase/migrations/20261218000200_business_settings.sql after the staged 
 
 ## Phase 9 sender delivery
 
+### SMTP Preview alternative
+
+Apply `20261218000910_smtp_preview.sql` after the Phase 9 migration. On the Phase 9 Vercel Preview branch set `EMAIL_DELIVERY_PROVIDER=smtp`, `SMTP_HOST` to the bare server hostname, `SMTP_PORT=465`, `SMTP_USER` to the authenticated mailbox, and `SMTP_FROM` to the permitted address or `Display Name <address>`. Save `SMTP_PASS` as a Vercel Secret. The SMTP server must grant the authenticated mailbox permission to use the From address when those addresses differ.
+
+Keep `EMAIL_DELIVERY_MODE=preview` and set the pilot workspace and controlled `EMAIL_PREVIEW_SINK`. Redeploy, enable the sender, queue the fixed test email, and confirm the single send. SMTP acceptance means the relay took the message. Confirm delivery in the controlled inbox. SMTP Preview has no Resend credential or webhook requirement. An uncertain result is never retried automatically.
+
 - Apply `supabase/migrations/20261218000900_sender_delivery.sql` after the Phase 8 Gemini migration. The pilot uses a single, exact Resend From address on a domain you own. In Resend verify the SPF and DKIM records provided for the sending domain. Confirm the domain status in Resend and review DMARC separately. LeadScout reports provider acceptance independently of delivery.
 - Set the following variables on the Phase 9 Git branch in Vercel Preview. `RESEND_API_KEY` must be a [Sending access key scoped to the sending domain](https://resend.com/docs/dashboard/api-keys/permissions). Store it and `RESEND_WEBHOOK_SECRET` as Preview secrets. Set `RESEND_FROM_EMAIL` to the authorized From address, `EMAIL_PREVIEW_SINK` to the controlled mailbox, `EMAIL_PILOT_WORKSPACE_ID` to the test workspace ID, and `EMAIL_DELIVERY_MODE` to `preview`. Redeploy the branch after configuration.
 - Create a Resend webhook for the Preview branch URL with the path `/api/webhooks/resend`. Subscribe to `email.sent`, `email.delivered`, `email.failed`, `email.bounced`, `email.complained`, and `email.suppressed`. Use its signing secret for `RESEND_WEBHOOK_SECRET`. If Vercel Preview requires authentication, configure supported provider access to the webhook. [Resend webhook verification](https://resend.com/docs/webhooks/verify-webhooks-requests)

@@ -3,10 +3,34 @@ import assert from "node:assert/strict";
 import { createHmac,randomUUID } from "node:crypto";
 import { createDatabase } from "./database-fixture.mjs";
 import { issuePreference,resendAdapter,verifyPreference,verifyResendEvent } from "../src/features/delivery/resend.ts";
+import { parseSmtpSettings,sendSmtpPreview } from "../src/features/delivery/smtp.ts";
 
 const from="pilot@example.org", sink="sink@example.org", prospect="consenting@example.net";
 const content={subject:"A quick follow-up",email:"Thanks for asking about the project.",followup:"Any questions?",whatsapp:"Hello",call:"Is now a good time?"};
 const preferences={language:"en",tone:"direct",recipient:"",service:"",findings:[]};
+
+test("SMTP forces TLS and the configured From identity and fences uncertain delivery",async()=>{
+  const env={SMTP_HOST:"mail.example.org",SMTP_PORT:"465",SMTP_USER:"login@example.org",SMTP_PASS:"fixture",SMTP_FROM:"Pilot <"+from+">"};
+  assert.equal(parseSmtpSettings({...env,SMTP_HOST:"http://mail.example.org"}),null);
+  assert.equal(parseSmtpSettings({...env,SMTP_PORT:"25"}),null);
+  const settings=parseSmtpSettings(env)!;
+  const mail={id:randomUUID(),from,recipient:sink,subject:"Test",body:"Preview test"};
+  let closed=false;
+  assert.equal(await sendSmtpPreview(mail,settings,options=>{
+    assert.equal(options.secure,true);
+    assert.equal(options.port,465);
+    assert.equal(options.tls?.servername,"mail.example.org");
+    return {close(){closed=true;}, async sendMail(message){
+      assert.deepEqual(message.from,{name:"Pilot",address:from});
+      assert.deepEqual(message.envelope,{from,to:[sink]});
+      assert.match(message.messageId??"",new RegExp(mail.id));
+      return {accepted:[sink]};
+    }};
+  }),"accepted");
+  assert.equal(closed,true);
+  assert.equal(await sendSmtpPreview({...mail,from:prospect},settings,()=>assert.fail("Wrong From must never dispatch")),"failed");
+  assert.equal(await sendSmtpPreview(mail,settings,()=>({close(){},async sendMail(){throw Error("socket lost");}})),"unknown");
+});
 
 test("Resend adapter sends a single plain-text message and treats timeouts as uncertain",async()=>{
   const id=randomUUID(), receipt=randomUUID();
@@ -142,4 +166,12 @@ test("sender authorization, durable delivery, suppression, webhook replay and or
   assert.equal(await claim(stalePermission,owner,"opt_in"),null);
   await login(owner);
   assert.equal(await one("select count(*)::int v from email_send_attempts where message_id=$1",stalePermission),0);
+  await service();
+  await configure(owner,"preview");
+  const smtp=(await queue(randomUUID(),sink))!;
+  const smtpLease=(await claim(smtp))!;
+  assert.equal(await one("select finish_smtp_preview_email($1,$2,$3,'accepted') v",target,smtp,randomUUID()),false);
+  assert.equal(await one("select finish_smtp_preview_email($1,$2,$3,'accepted') v",target,smtp,smtpLease.token),true);
+  await login(owner);
+  assert.equal(await one("select state v from outbound_emails where id=$1 and provider_id is null",smtp),"accepted");
 });

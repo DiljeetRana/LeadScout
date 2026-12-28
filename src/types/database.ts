@@ -319,6 +319,7 @@ export_leads:{Args:{target:string};Returns:Json};
 finish_job:{Args:{target:string;job:string;token:string;outcome:string;delay_seconds?:number;progress?:Json};Returns:boolean};
 finish_outbound_email:{Args:{target:string;item:string;fence:string;outcome:string;receipt?:string};Returns:boolean};
 finish_outreach_generation:{Args:{target:string;job:string;token:string;result:Json};Returns:boolean};
+finish_smtp_preview_email:{Args:{target:string;item:string;fence:string;outcome:string};Returns:boolean};
 finish_website_audit:{Args:{target:string;item:string;lease_token:string;observation:Json};Returns:boolean};
 import_leads:{Args:{target:string;entries:Json;permitted:boolean};Returns:Json};
 issue_invitation:{Args:{target:string;recipient:string;invited_role:string;secret_hash:string};Returns:string};

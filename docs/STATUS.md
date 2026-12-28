@@ -135,3 +135,6 @@ See docs/STAGING_VERIFICATION.md for the database checks and remaining applicati
 ## Phase 9 local verification
 - Lint, strict TypeScript, database type drift check, 45 tests, and optimized Next.js build passed.
 - Fixtures verify the Preview sink, stale approval and revoked consent blocking, idempotent queue requests, unknown-state reconciliation, recipient suppression, forged webhooks, replay rejection, and workspace isolation.
+
+## Phase 9 SMTP Preview alternative
+- Adds an implicit-TLS SMTP adapter for the controlled Preview sink. SMTP acceptance is recorded without a Resend receipt. End-to-end verification requires a Preview password and an authorized test mailbox.

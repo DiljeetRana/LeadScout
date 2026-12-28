@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ActionForm, Field } from "@/components/action-form";
 import { requireWorkspace } from "@/server/session";
 import { uuidSchema } from "@/lib/auth/validation";
-import { deliveryConfiguration } from "@/server/email-delivery";
+import { deliveryConfiguration, selectedEmailProvider } from "@/server/email-delivery";
 import { emailAction } from "./actions";
 
 export const dynamic="force-dynamic";
@@ -33,6 +33,7 @@ export default async function DeliveryPage({params,searchParams}:{
   ]);
   const sender=connection.data;
   const ready=sender?.state==="active"&&setup!==null&&setup.from===sender.from_email&&setup.mode===sender.mode;
+  const smtp=selectedEmailProvider()==="smtp";
   if([connection,messages,approval,permissions,suppressed].some(result=>result?.error))
     return <main className="mx-auto max-w-4xl space-y-4 p-6"><h1 className="text-3xl font-bold">Email delivery unavailable</h1><Link className={link} href={base}>Return to workspace</Link></main>;
   const existing=messages.data??[];
@@ -45,13 +46,13 @@ export default async function DeliveryPage({params,searchParams}:{
     <section className={card}>
       <h2 className="text-xl font-semibold">Sender connection</h2>
       <p>{sender?sender.from_email+" · "+sender.state:"No sender connected"}</p>
-      {sender&&<p className="text-sm">Resend · {sender.mode==="preview"?"Controlled Preview test":"Opt-in delivery"} · {sender.daily_limit} attempts per rolling day</p>}
-      {sender?.last_accepted_at?<p className="text-sm">Last accepted by Resend {format(sender.last_accepted_at)}.</p>:
-        <p className="text-sm">Sender health awaits a successful provider submission. Check SPF and DKIM in Resend and publish a DMARC policy for your domain.</p>}
-      {manage&&!setup&&<p>Preview sending needs a configured pilot workspace, verified sender, controlled mailbox and Resend credentials.</p>}
+      {sender&&<p className="text-sm">{smtp?"SMTP":"Resend"} · {sender.mode==="preview"?"Controlled Preview test":"Opt-in delivery"} · {sender.daily_limit} attempts per rolling day</p>}
+      {sender?.last_accepted_at?<p className="text-sm">Last accepted by the mail provider {format(sender.last_accepted_at)}.</p>:
+        <p className="text-sm">Sender health awaits a successful provider submission.</p>}
+      {manage&&!setup&&<p>Preview sending needs a configured pilot workspace, authorized sender, controlled mailbox and {smtp?"SMTP":"Resend"} credentials.</p>}
       {manage&&setup&&!ready&&<ActionForm action={emailAction.bind(null,workspace,"connect")} label="Enable sender">
         <p>Configured From address · {setup.from}</p>
-        <label className="flex gap-2"><input name="confirmed" type="checkbox" required/>I verified this domain in Resend and am authorized to send from this address.</label>
+        <label className="flex gap-2"><input name="confirmed" type="checkbox" required/>I confirm that {smtp?"the SMTP account has permission to use":"Resend has verified the domain for"} this From address.</label>
       </ActionForm>}
       {manage&&sender?.state==="active"&&<div className="flex flex-wrap gap-4">
         <ActionForm action={emailAction.bind(null,workspace,"pause")} label="Pause sending">{null}</ActionForm>
@@ -93,7 +94,7 @@ export default async function DeliveryPage({params,searchParams}:{
         <h3 className="font-semibold">{message.subject}</h3>
         <p>{message.recipient} · {pretty(message.state)}{message.replied_at?" · Reply recorded":""}{message.unsubscribed_at?" · Unsubscribed":""}</p>
         <p className="text-sm">{format(message.created_at)} · {message.kind==="test"?"Preview test":"Approved draft"}</p>
-        {message.state==="unknown"&&<p className="text-sm">Check this message in Resend before any further action. A signed delivery event can resolve this status.</p>}
+        {message.state==="unknown"&&<p className="text-sm">{smtp?"Check the recipient inbox and SMTP provider logs before sending again.":"Check this message in Resend before any further action. A signed delivery event can resolve this status."}</p>}
         <ol className="text-sm">{events?.data?.filter(event=>event.message_id===message.id)
           .map(event=><li key={event.event_id}>{format(event.occurred_at)} · {pretty(event.event_type)}</li>)}</ol>
         {manage&&message.state==="queued"&&<div className="flex flex-wrap gap-4">
